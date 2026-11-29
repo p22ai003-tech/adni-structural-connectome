@@ -86,7 +86,7 @@ END = r"(?=[/\s\"'`:;,)}\]]|$)"
 def compile_map(loc: dict):
     pairs = mapping(loc)
     pat = re.compile("|".join(f"(?P<g{i}>{re.escape(a)}){END}" for i, (a, _) in enumerate(pairs))
-                     + r"|(?P<data>(?<![\w}.\-])/data(?=/(?:derivatives|Images|adni_downloads)\b))", re.M)
+                     + r"|(?P<data>(?<![\w}.])/data(?=/(?:derivatives|Images|adni_downloads)\b))", re.M)
 
     def sub(text: str, counts: dict) -> str:
         def rep(m):
@@ -98,7 +98,7 @@ def compile_map(loc: dict):
             counts[key] = counts.get(key, 0) + 1
             return new
         return pat.sub(rep, text)
-    return sub
+    return sub, pat
 
 
 # hash checks that must read the released file, not the copy (exact text; the script stops if a text is missing)
@@ -120,6 +120,7 @@ def sha(p: Path) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--replace", action="store_true", help="write over an earlier copy (one that has PORTABLE.json)")
     a = ap.parse_args()
     loc = locations()
     for k, v in loc.items():
@@ -132,9 +133,9 @@ def main() -> int:
         sys.exit("the copy would overwrite the source")
     if str(dest) == OLD_TOOLS and Path(OLD_TOOLS).exists():
         sys.exit(f"{dest} exists: this is the analysis machine, whose working copy is the source itself")
-    if dest.exists():
-        sys.exit(f"{dest} exists: remove it or set IIT_LEGACY_DIR to another folder")
-    sub = compile_map(loc)
+    if dest.exists() and not (a.replace and (dest / "PORTABLE.json").is_file()):
+        sys.exit(f"{dest} exists: remove it, use --replace for an earlier copy, or set IIT_LEGACY_DIR to another folder")
+    sub, pat = compile_map(loc)
     fixes = hash_fixes(SRC)
     counts, files, fixed = {}, {}, []
     for p in sorted(SRC.rglob("*")):
@@ -159,20 +160,26 @@ def main() -> int:
     for rel in fixes:
         if not any(f[0] == rel for f in fixed):
             sys.exit(f"{rel}: no hash check found to redirect")
-    if loc["IIT_PY"]:
+    if loc["IIT_PY"] and not (dest / ".venv").is_symlink():
         (dest / ".venv").symlink_to(Path(loc["IIT_PY"]).parent.parent)
-    left = [f"{rel}:{i}" for rel in files if rel.endswith((".py", ".sh"))
-            for i, ln in enumerate((dest / rel).read_text().splitlines(), 1) if "/home/ec2-user" in ln and not ln.lstrip().startswith("#")]
+    # machine paths in the source that no rule covers (comment lines aside): the copy would still look for them
+    any_home = re.compile(r"/home/ec2-user/[^\s\"'`:;,)}\]]*")
+    left = []
+    for rel in files:
+        if rel.endswith((".py", ".sh")):
+            for i, ln in enumerate((SRC / rel).read_text().splitlines(), 1):
+                if not ln.lstrip().startswith("#"):
+                    left += [f"{rel}:{i}:{m.group(0)}" for m in any_home.finditer(ln) if not pat.match(m.group(0))]
     (dest / "PORTABLE.json").write_text(json.dumps(dict(
         made=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()), source=str(SRC), locations=loc, replacements=counts,
-        hash_checks_redirected=[dict(file=r, text=o, times=k) for r, o, k in fixed], lines_still_naming_home_ec2_user=left,
+        hash_checks_redirected=[dict(file=r, text=o, times=k) for r, o, k in fixed], machine_paths_not_replaced=left,
         files=files), indent=1))
     print(f"\ncopy: {dest}  ({len(files)} files)")
     for k, v in sorted(counts.items(), key=lambda x: -x[1]):
         print(f"  {v:4d} x {k}")
     print(f"  hash checks redirected to the released files: {', '.join(sorted({r for r, _, _ in fixed}))}")
     if left:
-        print(f"  {len(left)} code lines still name /home/ec2-user (comments excluded), e.g. {left[:3]}: see PORTABLE.json")
+        print(f"  {len(left)} machine paths no rule covers (comments excluded): {left[:5]} (all in PORTABLE.json)")
     return 0
 
 
