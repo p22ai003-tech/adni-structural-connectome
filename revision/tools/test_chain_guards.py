@@ -200,14 +200,17 @@ c.save_new(d, c.doc_path('New')); print('saved')
 c.save_new(d, c.docs_dir() / 'New_v1.docx')""", env=dict(docenv, IIT_DOC_VERSION="v1"))
     check("documents: saves once, refuses the second time", code != 0 and "saved" in out and "never overwritten" in out, out)
     for tool in ("docx_edit.py", "phase7/p7_post.py", "phase1/p1_docx_update_rebuilt.py", "phase1/p1_docx_appendix.py", "phase1/p1_docx_patch.py"):
+        if not (HERE / tool).is_file(): print(f"skip  {tool}: a document builder that is not distributed"); continue
         e = {k: v for k, v in os.environ.items() if not k.startswith(("IIT_", "SC_"))}; e["IIT_P1"] = str(tmp)
         args = [str(docs / "X_v9.docx")] + ([str(tmp / "ops.json")] if tool == "docx_edit.py" else [])
         p = subprocess.run([PY, "-I", str(HERE / tool), *args], capture_output=True, text=True, env=e)
         said = p.stdout + p.stderr
         check(f"documents: {tool} refuses a real file", p.returncode != 0 and ("not a working copy" in said or "superseded" in said), said[-200:])
-    p = subprocess.run([PY, "-I", str(HERE / "phase1/p1_docx.py")], capture_output=True, text=True)
-    check("documents: p1_docx.py refuses to run", p.returncode != 0 and "Never run" in p.stdout + p.stderr, (p.stdout + p.stderr)[-200:])
+    if (HERE / "phase1/p1_docx.py").is_file():
+        p = subprocess.run([PY, "-I", str(HERE / "phase1/p1_docx.py")], capture_output=True, text=True)
+        check("documents: p1_docx.py refuses to run", p.returncode != 0 and "Never run" in p.stdout + p.stderr, (p.stdout + p.stderr)[-200:])
     for tool in ("phase2/p2_docx.py", "phase3/p3_docx.py", "phase4/p4_docx.py", "phase5/p5_docx.py", "phase6/p6_docx.py", "phase7/p7_supplement.py"):
+        if not (HERE / tool).is_file(): print(f"skip  {tool}: a document builder that is not distributed"); continue
         e = {k: v for k, v in os.environ.items() if not k.startswith(("IIT_", "SC_"))}; e["IIT_DOCS"] = str(docs)
         p = subprocess.run([PY, "-I", str(HERE / tool), "uniform_v3"], capture_output=True, text=True, env=e)
         check(f"documents: {tool} needs a version name", p.returncode != 0 and "version name" in p.stdout + p.stderr, (p.stdout + p.stderr)[-200:])
@@ -333,6 +336,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     env=dict(IIT_ROOT=str(tmp / "base"), SC_DENSITY_FLOOR="0.6", SC_SMC="hold_out", SC_LABELS="real", IIT_PRIMARY_SAMPLE="adni3", IIT_LENGTH_MEASURE="mni_distance", SC_N_NODES="166"))
     check("no-ACT base: a DKT folder holding other files refuses", code == 3 and "come from elsewhere" in out, out)
     for launcher in ("phase7/build_ms.sh", "phase7/build_thesis.sh", "rebuild/docs_rebuilt.sh", "run_chain.sh"):
+        if not (HERE / launcher).is_file(): print(f"skip  {launcher}: a document builder that is not distributed"); continue
         text = (HERE / launcher).read_text().splitlines(); k = next(i for i, l in enumerate(text) if l.startswith("chain_env "))
         check(f"recipe: {launcher} exits after a path test skipped the guard", "IIT_PRINT_PATHS" in text[k + 1] and "exit 0" in text[k + 1])
 
