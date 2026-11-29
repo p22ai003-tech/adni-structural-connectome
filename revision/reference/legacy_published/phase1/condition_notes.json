@@ -1,0 +1,116 @@
+{
+ "C0 Pooled 530 (published) features": "193 of 201 eligible (>= 5 per group)",
+ "C0 Pooled 530 (published) n": {
+  "CN": 251,
+  "MCI": 201,
+  "AD": 78
+ },
+ "C0q Pooled after QC features": "193 of 201 eligible (>= 5 per group)",
+ "C0q Pooled after QC n": {
+  "CN": 246,
+  "MCI": 200,
+  "AD": 73
+ },
+ "C1 ADNI-3/4 features": "193 of 201 eligible (>= 5 per group)",
+ "C1 ADNI-3/4 n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C2 ADNI-3/4 + age, sex, education features": "193 of 201 eligible (>= 5 per group)",
+ "C2 ADNI-3/4 + age, sex, education n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C3 + vendor ComBat features": "193 of 201 eligible (>= 5 per group)",
+ "C3 + vendor ComBat": "ComBat harmonised 185 of 193 features (vendor batches {'Siemens': 375, 'Philips': 98, 'GE': 14})",
+ "C3 + vendor ComBat n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C4 Propensity-matched features": "193 of 201 eligible (>= 5 per group)",
+ "C4 Propensity-matched": {
+  "CN-MCI": {
+   "n": {
+    "CN": 182,
+    "MCI": 182
+   },
+   "smd": {
+    "age": 0.061,
+    "female": 0.011,
+    "education": 0.013
+   }
+  },
+  "CN-AD": {
+   "n": {
+    "CN": 76,
+    "AD": 38
+   },
+   "smd": {
+    "age": -0.096,
+    "female": -0.026,
+    "education": -0.051
+   }
+  },
+  "MCI-AD": {
+   "n": {
+    "MCI": 80,
+    "AD": 40
+   },
+   "smd": {
+    "age": -0.145,
+    "female": -0.05,
+    "education": 0.0
+   }
+  }
+ },
+ "C4 Propensity-matched n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C5 + MTL volume + WMH features": "193 of 201 eligible (>= 5 per group)",
+ "C5 + MTL volume + WMH n": {
+  "CN": 233,
+  "MCI": 192,
+  "AD": 42
+ },
+ "C6 Consistent edges features": "193 of 201 eligible (>= 5 per group)",
+ "C6 Consistent edges n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C7 Amyloid-defined groups features": "177 of 201 eligible (>= 5 per group)",
+ "C7 Amyloid-defined groups n": {
+  "CN": 106,
+  "MCI": 51,
+  "AD": 16
+ },
+ "C8 Siemens only features": "193 of 201 eligible (>= 5 per group)",
+ "C8 Siemens only n": {
+  "CN": 200,
+  "MCI": 145,
+  "AD": 30
+ },
+ "C9 + processing route features": "193 of 201 eligible (>= 5 per group)",
+ "C9 + processing route n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 44
+ },
+ "C10 + microstructure coverage features": "193 of 201 eligible (>= 5 per group)",
+ "C10 + microstructure coverage n": {
+  "CN": 244,
+  "MCI": 199,
+  "AD": 43
+ },
+ "C11 Coverage at least 25% features": "193 of 201 eligible (>= 5 per group)",
+ "C11 Coverage at least 25% n": {
+  "CN": 181,
+  "MCI": 146,
+  "AD": 20
+ }
+}

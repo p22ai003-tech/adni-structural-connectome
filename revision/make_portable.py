@@ -22,6 +22,7 @@ Only path strings change, plus three hash checks that must look at the released 
 otherwise refuse, because the copy's own bytes differ): the signed-recipe check of recipe_v4/rv4_subject.py and the code
 checks of the frozen post hoc analyses (iteration6/A1/w1_common.py, iteration6/A3/it6_common.py). Each of these is an exact
 text replacement; the script stops if the expected text is not found. Text files other than .py and .sh are copied as they are.
+It also places the group-level published-reference results (revision/reference/legacy_published) under IIT_LEGACY_DIR.
 """
 from __future__ import annotations
 
@@ -160,6 +161,14 @@ def main() -> int:
     for rel in fixes:
         if not any(f[0] == rel for f in fixed):
             sys.exit(f"{rel}: no hash check found to redirect")
+    # the published-reference results the chain compares with (group level; revision/reference/legacy_published/README.md)
+    ref = SRC.parent / "reference/legacy_published"
+    placed = []
+    for p in sorted(ref.rglob("*")):
+        if p.is_file() and p.name != "README.md":
+            q = Path(loc["IIT_LEGACY_DIR"]) / p.relative_to(ref)
+            if not q.exists():
+                q.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, q); placed.append(str(q))
     if loc["IIT_PY"] and not (dest / ".venv").is_symlink():
         (dest / ".venv").symlink_to(Path(loc["IIT_PY"]).parent.parent)
     # machine paths in the source that no rule covers (comment lines aside): the copy would still look for them
@@ -172,12 +181,13 @@ def main() -> int:
                     left += [f"{rel}:{i}:{m.group(0)}" for m in any_home.finditer(ln) if not pat.match(m.group(0))]
     (dest / "PORTABLE.json").write_text(json.dumps(dict(
         made=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()), source=str(SRC), locations=loc, replacements=counts,
-        hash_checks_redirected=[dict(file=r, text=o, times=k) for r, o, k in fixed], machine_paths_not_replaced=left,
+        hash_checks_redirected=[dict(file=r, text=o, times=k) for r, o, k in fixed], reference_files_placed=placed, machine_paths_not_replaced=left,
         files=files), indent=1))
     print(f"\ncopy: {dest}  ({len(files)} files)")
     for k, v in sorted(counts.items(), key=lambda x: -x[1]):
         print(f"  {v:4d} x {k}")
     print(f"  hash checks redirected to the released files: {', '.join(sorted({r for r, _, _ in fixed}))}")
+    print(f"  published-reference files placed under {loc['IIT_LEGACY_DIR']}: {len(placed)}")
     if left:
         print(f"  {len(left)} machine paths no rule covers (comments excluded): {left[:5]} (all in PORTABLE.json)")
     return 0
