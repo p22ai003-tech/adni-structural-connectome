@@ -18,10 +18,12 @@ environment variables below (unset: the analysis machine's value, so on that mac
     python revision/make_portable.py            write the copy, then list every replacement (PORTABLE.json in the copy)
     python revision/make_portable.py --check    only show the resolved locations and whether they exist
 
-Only path strings change, plus three hash checks that must look at the released file rather than at the copy (they would
-otherwise refuse, because the copy's own bytes differ): the signed-recipe check of recipe_v4/rv4_subject.py and the code
-checks of the frozen post hoc analyses (iteration6/A1/w1_common.py, iteration6/A3/it6_common.py). Each of these is an exact
-text replacement; the script stops if the expected text is not found. Text files other than .py and .sh are copied as they are.
+Only path strings change (in .py, .sh and .json files), plus the hash checks that must look at the released file rather
+than at the copy (they would otherwise refuse, because the copy's own bytes differ): the signed-recipe check of
+recipe_v4/rv4_subject.py, the code checks of the frozen post hoc analyses (iteration6/A1/w1_common.py,
+iteration6/A3/it6_common.py) and the freeze gates of A1-A5, B1 and B2, whose specifications name their inputs and outputs
+by absolute path. Each of these is an exact text replacement; the script stops if the expected text is not found. Other
+files are copied as they are.
 It also places the group-level published-reference results (revision/reference/legacy_published) under IIT_LEGACY_DIR.
 """
 from __future__ import annotations
@@ -103,14 +105,23 @@ def compile_map(loc: dict):
 
 
 # hash checks that must read the released file, not the copy (exact text; the script stops if a text is missing)
-def hash_fixes(src: Path) -> dict:
-    s = str(src)
+def hash_fixes(src: Path, dest: Path) -> dict:
+    s, d = str(src), str(dest)
+    js = lambda v: f'Path(str({v}).replace("{d}", "{s}"))'      # the released specification behind a copy's specification
     return {
         "recipe_v4/rv4_subject.py": [('hashlib.sha256(open(__file__, "rb").read()).hexdigest()',
                                       f'hashlib.sha256(open("{s}/recipe_v4/rv4_subject.py", "rb").read()).hexdigest()', 2)],
         "iteration6/A1/w1_common.py": [("if sha256(IT6 / rel) != h:", f'if sha256(Path("{s}/iteration6") / rel) != h:', 1)],
         "iteration6/A3/it6_common.py": [("C.sha256(C.T / f)", f'C.sha256(Path("{s}") / f)', 0),
-                                        ("sha256(T / f)", f'sha256(Path("{s}") / f)', 0)],
+                                        ("sha256(T / f)", f'sha256(Path("{s}") / f)', 0),
+                                        ("have = (sha256(md), sha256(js))", f"have = (sha256(md), sha256({js('js')}))", 1)],
+        # the frozen specifications name their inputs and outputs by absolute path; the copy's specifications carry this
+        # machine's paths, so the freeze gates hash the released specification instead
+        "iteration6/A1/w1_common.py#spec": [("last[3] != sha256(spec_json)", f"last[3] != sha256({js('spec_json')})", 1)],
+        "iteration6/A5/a5_engine.py": [("if (sha(SPEC_MD), sha(SPEC_JS)) != (h_md, h_js):", f"if (sha(SPEC_MD), sha({js('SPEC_JS')})) != (h_md, h_js):", 1)],
+        "iteration6/B1/b1_engine.py": [("if (sha(SPEC_MD), sha(SPEC_JS)) != (h_md, h_js):", f"if (sha(SPEC_MD), sha({js('SPEC_JS')})) != (h_md, h_js):", 1)],
+        "iteration6/B2/b2_analysis.py": [("line[-1][-2:] != [sha(SPEC_MD), sha(SPEC_JS)]", f"line[-1][-2:] != [sha(SPEC_MD), sha({js('SPEC_JS')})]", 1)],
+        "iteration6/B2/b2_driver.py": [("line[-1][-2:] != [sha(SPEC_MD), sha(SPEC_JS)]", f"line[-1][-2:] != [sha(SPEC_MD), sha({js('SPEC_JS')})]", 1)],
     }
 
 
@@ -139,7 +150,9 @@ def main() -> int:
     if dest.exists() and not (a.replace and (dest / "PORTABLE.json").is_file()):
         sys.exit(f"{dest} exists: remove it, use --replace for an earlier copy, or set IIT_LEGACY_DIR to another folder")
     sub, pat = compile_map(loc)
-    fixes = hash_fixes(SRC)
+    fixes = {}
+    for k, v in hash_fixes(SRC, dest).items():
+        fixes.setdefault(k.split("#")[0], []).extend(v)
     counts, files, fixed = {}, {}, []
     for p in sorted(SRC.rglob("*")):
         if p.is_dir() or "__pycache__" in p.parts:
@@ -147,7 +160,7 @@ def main() -> int:
         rel = p.relative_to(SRC).as_posix()
         q = dest / rel
         q.parent.mkdir(parents=True, exist_ok=True)
-        if p.suffix in (".py", ".sh"):
+        if p.suffix in (".py", ".sh", ".json"):
             text = sub(p.read_text(), counts)
             for old, new, n in fixes.get(rel, []):
                 k = text.count(old)
