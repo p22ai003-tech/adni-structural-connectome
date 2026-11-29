@@ -91,8 +91,10 @@ python revision/make_portable.py --check     # what each location resolves to
 python revision/make_portable.py             # writes docs/iit_dipanjan/tools (the layout the scripts expect); run from there
 ```
 
-Only path strings change in the copy, plus three code-hash checks (signed recipe, frozen A1/A2 and A3/A4 code) that are
-pointed at the released files; `PORTABLE.json` in the copy lists every replacement and the SHA-256 of each source and copy.
+Only path strings change in the copy (in `.py`, `.sh` and `.json` files, the frozen specifications included), plus the
+hash checks that would otherwise read the copy's own bytes: the signed-recipe check of `rv4_subject.py`, the code checks of
+the frozen A1/A2 and A3/A4 analyses, and the freeze gates of A1-A5, B1 and B2. These now hash the released files.
+`PORTABLE.json` in the copy lists every replacement and the SHA-256 of each source and copy.
 The copy also receives the first submission's group-level results (`reference/legacy_published/`), which the chain
 compares with.
 
@@ -143,7 +145,16 @@ Known points:
 - Five q values of S2-S19 that would print as 0.050 are given with four decimals. `it6_supp.py` takes those digits from
   the thesis draft, which took them from `appendixA/primary_adjusted/stats/19_network_analysis/functional/
   network_{range_restricted,exception_measures}_stats.csv` (the thesis builder is not distributed).
-- The bootstrap-seed summary quoted with S36 is written by `phase1to5_dxscan/independent_check/act3m/code2/c3_seeds.sh`;
-  the seed note of S25 comes from `phase1to5_dxscan/independent_check/act10m_r2/code/c4_phase1.py`.
+- The bootstrap-seed summary quoted with S36 (`chains/act3m/phase1to5_dxscan/independent_check/outputs2/c3_seed_summary.txt`)
+  is written by `phase1to5_dxscan/independent_check/act3m/code2/c3_seeds_all.sh`, which runs every per-seed bootstrap of
+  that check and then `c3_seed_summary.py`. Both were added to the release afterwards: `c3_seeds.sh` holds only the check's
+  last batch of seeds, and the command that wrote the summary was not kept. From the check's own per-seed results,
+  `c3_seed_summary.py` reproduces the summary byte for byte. The seed note of S25 comes from
+  `phase1to5_dxscan/independent_check/act10m_r2/code/c4_phase1.py`.
+- No document reads Phases 4-5 of the 3-million-streamline root on labels at the scan; the published run stopped after
+  Phase 3 (`p15_act3m_run.py --only '^(p1_|p2_|p3_)' act3m:scan`).
 - `p15_run.py` pins numpy's and OpenBLAS's CPU kernels to those of the machine that produced the frozen results (AMD Zen 3);
   on other processors a few tied values may differ (two equally near PHC visits in Phase 4, propensity-matched neighbours).
+  `p15_act3m_run.py` does not pin, because the 3-million-streamline root ran on AMD Zen 4 with AVX-512. On a Zen 3 machine its
+  propensity-matched condition (C4) picks different neighbours, and its other results differ by at most 1e-13. No document
+  quotes the 3-million C4 rows.
