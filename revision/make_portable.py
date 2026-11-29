@@ -130,6 +130,8 @@ def main() -> int:
     if a.check:
         return 0
     dest = Path(loc["IIT_TOOLS"])
+    if Path(loc["IIT_LEGACY_DIR"]).resolve() != (Path(loc["IIT_EXP"]) / "docs/iit_dipanjan").resolve():
+        print("note: the copy is outside <IIT_EXP>/docs/iit_dipanjan; the analyses run, but test_chain_guards.py expects that layout")
     if dest.resolve() == SRC.resolve():
         sys.exit("the copy would overwrite the source")
     if str(dest) == OLD_TOOLS and Path(OLD_TOOLS).exists():
