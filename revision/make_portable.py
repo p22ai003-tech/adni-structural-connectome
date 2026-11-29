@@ -24,7 +24,8 @@ recipe_v4/rv4_subject.py, the code checks of the frozen post hoc analyses (itera
 iteration6/A3/it6_common.py) and the freeze gates of A1-A5, B1 and B2, whose specifications name their inputs and outputs
 by absolute path. Each of these is an exact text replacement; the script stops if the expected text is not found. Other
 files are copied as they are.
-It also places the group-level published-reference results (revision/reference/legacy_published) under IIT_LEGACY_DIR.
+It also places the group-level published-reference results (revision/reference/legacy_published) under IIT_LEGACY_DIR, and
+the fixed DKT region -> network map (revision/reference/fixed_inputs) under IIT_DATA, each only where it is absent.
 """
 from __future__ import annotations
 
@@ -184,6 +185,13 @@ def main() -> int:
             q = Path(loc["IIT_LEGACY_DIR"]) / p.relative_to(ref)
             if not q.exists():
                 q.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, q); placed.append(str(q))
+    # the fixed DKT region -> network map, read from the data folder (revision/reference/fixed_inputs/README.md)
+    p = SRC.parent / "reference/fixed_inputs/dkt76_network_mapping.csv"
+    q = Path(loc["IIT_DATA"]) / "derivatives/connectomes_uniform_v3/dkt76_network_mapping.csv"
+    if not q.exists():
+        q.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, q); placed.append(str(q))
+    elif sha(q) != sha(p):
+        print(f"note: {q} differs from revision/reference/fixed_inputs/dkt76_network_mapping.csv; the analyses read {q}")
     if loc["IIT_PY"] and not (dest / ".venv").is_symlink():
         (dest / ".venv").symlink_to(Path(loc["IIT_PY"]).parent.parent)
     # machine paths in the source that no rule covers (comment lines aside): the copy would still look for them
@@ -202,7 +210,7 @@ def main() -> int:
     for k, v in sorted(counts.items(), key=lambda x: -x[1]):
         print(f"  {v:4d} x {k}")
     print(f"  hash checks redirected to the released files: {', '.join(sorted({r for r, _, _ in fixed}))}")
-    print(f"  published-reference files placed under {loc['IIT_LEGACY_DIR']}: {len(placed)}")
+    print(f"  reference files placed (where absent): {len(placed)}")
     if left:
         print(f"  {len(left)} machine paths no rule covers (comments excluded): {left[:5]} (all in PORTABLE.json)")
     return 0

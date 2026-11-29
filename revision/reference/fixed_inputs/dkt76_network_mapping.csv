@@ -1,0 +1,77 @@
+node,freesurfer_label,name,network,share,rule,unlabelled_share
+1,1002,lh-caudalanteriorcingulate,Salience_VAN,0.842,largest voxel overlap,0.129
+2,1003,lh-caudalmiddlefrontal,Frontoparietal,0.685,largest voxel overlap,0.021
+3,1005,lh-cuneus,Visual,0.983,largest voxel overlap,0.051
+4,1006,lh-entorhinal,DMN,0.572,largest voxel overlap,0.15
+5,1007,lh-fusiform,Visual,0.702,largest voxel overlap,0.115
+6,1008,lh-inferiorparietal,DMN,0.447,largest voxel overlap,0.021
+7,1009,lh-inferiortemporal,DMN,0.864,largest voxel overlap,0.108
+8,1010,lh-isthmuscingulate,DMN,0.709,largest voxel overlap,0.105
+9,1011,lh-lateraloccipital,Visual,0.94,largest voxel overlap,0.017
+10,1012,lh-lateralorbitofrontal,Limbic,0.61,largest voxel overlap,0.098
+11,1013,lh-lingual,Visual,0.934,largest voxel overlap,0.067
+12,1014,lh-medialorbitofrontal,DMN,0.795,largest voxel overlap,0.094
+13,1015,lh-middletemporal,DMN,0.956,largest voxel overlap,0.015
+14,1016,lh-parahippocampal,DMN,0.59,largest voxel overlap,0.089
+15,1017,lh-paracentral,Somatomotor,0.69,largest voxel overlap,0.136
+16,1018,lh-parsopercularis,Frontoparietal,0.843,largest voxel overlap,0.033
+17,1019,lh-parsorbitalis,Limbic,0.725,largest voxel overlap,0.014
+18,1020,lh-parstriangularis,Frontoparietal,0.904,largest voxel overlap,0.016
+19,1021,lh-pericalcarine,Visual,0.999,largest voxel overlap,0.119
+20,1022,lh-postcentral,Somatomotor,0.867,largest voxel overlap,0.036
+21,1023,lh-posteriorcingulate,Salience_VAN,0.956,largest voxel overlap,0.216
+22,1024,lh-precentral,Somatomotor,0.884,largest voxel overlap,0.039
+23,1025,lh-precuneus,DMN,0.68,largest voxel overlap,0.089
+24,1026,lh-rostralanteriorcingulate,Salience_VAN,0.677,largest voxel overlap,0.125
+25,1027,lh-rostralmiddlefrontal,Frontoparietal,0.809,largest voxel overlap,0.012
+26,1028,lh-superiorfrontal,DorsalAttention,0.436,largest voxel overlap,0.02
+27,1029,lh-superiorparietal,DorsalAttention,0.386,largest voxel overlap,0.024
+28,1030,lh-superiortemporal,Salience_VAN,0.423,largest voxel overlap,0.046
+29,1031,lh-supramarginal,Salience_VAN,0.462,largest voxel overlap,0.05
+30,1034,lh-transversetemporal,Somatomotor,0.707,largest voxel overlap,0.004
+31,1035,lh-insula,Salience_VAN,0.934,largest voxel overlap,0.088
+32,2002,rh-caudalanteriorcingulate,Salience_VAN,0.988,largest voxel overlap,0.026
+33,2003,rh-caudalmiddlefrontal,Frontoparietal,0.69,largest voxel overlap,0.061
+34,2005,rh-cuneus,Visual,0.946,largest voxel overlap,0.095
+35,2006,rh-entorhinal,DMN,0.77,largest voxel overlap,0.367
+36,2007,rh-fusiform,Visual,0.789,largest voxel overlap,0.073
+37,2008,rh-inferiorparietal,DMN,0.507,largest voxel overlap,0.059
+38,2009,rh-inferiortemporal,DMN,0.792,largest voxel overlap,0.1
+39,2010,rh-isthmuscingulate,DMN,0.576,largest voxel overlap,0.124
+40,2011,rh-lateraloccipital,Visual,0.852,largest voxel overlap,0.078
+41,2012,rh-lateralorbitofrontal,Limbic,0.609,largest voxel overlap,0.177
+42,2013,rh-lingual,Visual,0.923,largest voxel overlap,0.06
+43,2014,rh-medialorbitofrontal,DMN,0.852,largest voxel overlap,0.135
+44,2015,rh-middletemporal,DMN,0.817,largest voxel overlap,0.037
+45,2016,rh-parahippocampal,DMN,0.687,largest voxel overlap,0.122
+46,2017,rh-paracentral,Somatomotor,0.77,largest voxel overlap,0.04
+47,2018,rh-parsopercularis,Frontoparietal,0.874,largest voxel overlap,0.09
+48,2019,rh-parsorbitalis,Limbic,0.679,largest voxel overlap,0.076
+49,2020,rh-parstriangularis,Frontoparietal,0.891,largest voxel overlap,0.072
+50,2021,rh-pericalcarine,Visual,0.999,largest voxel overlap,0.018
+51,2022,rh-postcentral,Somatomotor,0.932,largest voxel overlap,0.047
+52,2023,rh-posteriorcingulate,Salience_VAN,0.944,largest voxel overlap,0.093
+53,2024,rh-precentral,Somatomotor,0.767,largest voxel overlap,0.095
+54,2025,rh-precuneus,DMN,0.725,largest voxel overlap,0.027
+55,2026,rh-rostralanteriorcingulate,Salience_VAN,0.756,largest voxel overlap,0.083
+56,2027,rh-rostralmiddlefrontal,Frontoparietal,0.815,largest voxel overlap,0.041
+57,2028,rh-superiorfrontal,DorsalAttention,0.375,largest voxel overlap,0.019
+58,2029,rh-superiorparietal,DorsalAttention,0.332,largest voxel overlap,0.088
+59,2030,rh-superiortemporal,Salience_VAN,0.53,largest voxel overlap,0.075
+60,2031,rh-supramarginal,Salience_VAN,0.622,largest voxel overlap,0.109
+61,2034,rh-transversetemporal,Somatomotor,0.746,largest voxel overlap,0.014
+62,2035,rh-insula,Salience_VAN,0.924,largest voxel overlap,0.332
+63,10,Left-Thalamus,Subcortical,0.987,same structure in AAL3,0.225
+64,11,Left-Caudate,Subcortical,1.0,same structure in AAL3,0.157
+65,12,Left-Putamen,Subcortical,0.993,same structure in AAL3,0.176
+66,13,Left-Pallidum,Subcortical,1.0,same structure in AAL3,0.144
+67,17,Left-Hippocampus,DMN,0.967,same structure in AAL3,0.128
+68,18,Left-Amygdala,Limbic,0.586,same structure in AAL3,0.147
+69,26,Left-Accumbens,Subcortical,0.969,largest voxel overlap,0.056
+70,49,Right-Thalamus,Subcortical,0.993,same structure in AAL3,0.24
+71,50,Right-Caudate,Subcortical,1.0,same structure in AAL3,0.173
+72,51,Right-Putamen,Subcortical,0.999,same structure in AAL3,0.174
+73,52,Right-Pallidum,Subcortical,1.0,same structure in AAL3,0.43
+74,53,Right-Hippocampus,DMN,0.985,same structure in AAL3,0.146
+75,54,Right-Amygdala,Limbic,0.555,same structure in AAL3,0.137
+76,58,Right-Accumbens,Subcortical,0.868,largest voxel overlap,0.131
