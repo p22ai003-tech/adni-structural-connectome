@@ -20,6 +20,12 @@ cov = pd.read_csv(Path(os.environ.get("IIT_P1", "/home/ec2-user/exp/docs/iit_dip
 NNODE = 76 if SRC.endswith("dkt") else 166
 iu = np.triu_indices(NNODE, 1)
 KINDS = {"len": "len_mean", "fd": "fd_sum", "count": "count", "fa": "fa_mean", "md": "md_mean", "rd": "rd_mean", "ad": "ad_mean"}
+# Session unit (<subject>_I<image id>) of each participant, from the covariates' image_id. It used to be read off the folder names
+# in /data/derivatives/tracks (sorted(glob(...))[0]); that tree was removed on 9 Nov 2026, and the two gave the same unit for all
+# 530 participants (one session folder each), with byte-identical edges_*.npz for uniform_v3, uniform_v3_dkt, uniform_r2, uniform_r4.
+def unit_of(sid):
+    iid = cov.loc[cov.subject_id == sid, "image_id"].astype(str).str.replace(r"\.0$", "", regex=True)
+    return f"{sid}_I{iid.iloc[0]}"
 
 if SRC == "published":
     C = Path("/data/derivatives/connectomes")
@@ -38,7 +44,7 @@ elif SRC in ("uniform_v3", "uniform_v3_dkt"):                       # the unifor
     files = {}
     for sid in cov.subject_id:
         if chain.root() is None:
-            unit = Path(sorted(glob.glob(f"/data/derivatives/tracks/{sid}_I*"))[0]).name
+            unit = unit_of(sid)
         else:                                                    # the unit comes from the connectome itself, not from an older tree
             hits = sorted(C.glob(f"{pref}_{sid}_I*_len_mean.csv"))
             unit = hits[0].name[len(pref) + 1:-len("_len_mean.csv")] if hits else f"{sid}_none"
@@ -47,7 +53,7 @@ elif SRC.startswith("uniform_r"):
     C = Path("/data/derivatives/connectomes_uniform_v1/matrices"); tag = SRC.split("_")[1]
     files = {}
     for sid in cov.subject_id:
-        unit = Path(sorted(glob.glob(f"/data/derivatives/tracks/{sid}_I*"))[0]).name
+        unit = unit_of(sid)
         files[sid] = lambda k, unit=unit: C / f"SC_AAL166_{unit}_{tag}_{k}.csv"
 else:
     raise SystemExit(f"unknown source {SRC}")

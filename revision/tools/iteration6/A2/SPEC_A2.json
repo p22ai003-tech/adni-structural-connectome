@@ -1,0 +1,188 @@
+{
+ "id": "A2",
+ "title": "Core-coverage modelling",
+ "post_hoc": true,
+ "plan": "T/iteration6/PLAN_iteration6.md v2",
+ "labels": "ADNI diagnosis at the scan",
+ "inputs": {
+  "edges": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase2/edges_uniform_v3.npz",
+  "covariates": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/covariates.csv",
+  "qc": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/qc.csv",
+  "stage17_subject": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/scratch_tree/17_edr_exceptions/edr_exception_subject_level_fd_sum_len_mean.csv",
+  "stage17_thresholds": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/scratch_tree/17_edr_exceptions/edr_exception_thresholds.csv",
+  "core_reference": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase3/results/core_edges_uniform_v3.csv"
+ },
+ "input_sha256": {
+  "edges": "e8e25d7deb52eea5dd725e640465d1478c8b17c47c7d6e94d1708dd1917727f7",
+  "covariates": "fe5fa63ba6ced7b5494b427c1d1b8524d54d23ebc4750f3644a8de925420cdc4",
+  "qc": "1d62ec9b0c8dc18ab96360c7e9b8ff8117f37be8caa10881868259fca517b5df",
+  "stage17_subject": "fc52ebd116e1d4a52b78ca92525e2edc34bfe886801006ec35969debeb4c4a60",
+  "stage17_thresholds": "9530dff3de7d05327efc104cf7c1e90cb2e6dca1ba0d6552f96ac269d22008b9",
+  "core_reference": "1e6ca91d43e5e6d6a9e014cb1a771092d647aec6695608027e869634b3897ec1"
+ },
+ "qc_json_dir": "/data/derivatives/recipe_v4/chains/inputs/act10m_r2/aal",
+ "samples": {
+  "core_definition": "qc in_cohort == 1: the 671 not enrolled with SMC (no diagnosis used)",
+  "primary": "phase ADNI-3, qc_fail == 0, group in CN/MCI/AD at the scan: CN 316, MCI 176, AD 97"
+ },
+ "exception_rule": {
+  "k_sd": 3.0,
+  "min_bin_edges": 120,
+  "max_bins": 30,
+  "min_edges_per_bin_for_exceptions": 20,
+  "sd_ddof": 1,
+  "bins": "adaptive equal-count quantile bins of MNI distance over the participant's present edges",
+  "source": "Phase 3 engine (tools/phase1to5_dxscan/p3_engine.py exceptions)"
+ },
+ "core_rule": "edges in the set of more than half of the defining participants",
+ "c2": {
+  "adjust": "value ~ group + covariates (complete cases), covariate part subtracted",
+  "covariates": [
+   "age",
+   "female",
+   "education"
+  ],
+  "effect": "Cliff's delta(first, second), positive = lower in the later group",
+  "test": "Brunner-Munzel two-sided",
+  "multiplicity": "Benjamini-Hochberg over the three contrasts",
+  "contrasts": [
+   "CN-MCI",
+   "CN-AD",
+   "MCI-AD"
+  ]
+ },
+ "connectivity_terms": {
+  "density": "share of the 11,781 pairs of the 154 regions with streamlines",
+  "log_total_sift2": "log of the summed SIFT2 weights (fd), not multiplied by mu"
+ },
+ "within_site": {
+  "model": "OLS, group dummies + centred covariates (+ connectivity) + site fixed effects (reference = largest site)",
+  "site": "first three digits of the participant ID (ADNI site code)",
+  "se": "HC3, leverage-1 rows weight 0",
+  "ci": "normal 95%",
+  "sign": "later minus earlier, negative = lower coverage in the later group"
+ },
+ "controls_only": {
+  "splits": 500,
+  "design": "316 CN permuted; first 158 define the core; other 158 CN + all MCI + AD compared",
+  "supported": "p < 0.05 in more than half of the splits (Phase 3 rule)"
+ },
+ "parallel": {
+  "workers": 16,
+  "seeding": "numpy SeedSequence(seed).spawn(16), one stream per worker",
+  "blas_threads": 1
+ },
+ "settings": {
+  "k_sd": 3.0,
+  "min_bin_edges": 120,
+  "max_bins": 30,
+  "bootstrap_B": 2000,
+  "mediation_B": 5000,
+  "controls_only_splits": 500,
+  "seed_bootstrap": 2026111811,
+  "seed_controls_only": 2026111812,
+  "seed_mediation": 2026111813,
+  "seed_null": 2026111814,
+  "workers": 16
+ },
+ "outcome": "coverage of the pooled 193-edge core (k/193)",
+ "covariates": [
+  "age",
+  "female",
+  "education",
+  "vendor GE",
+  "vendor Philips (Siemens reference)"
+ ],
+ "beta": {
+  "squeeze": "(y(n-1)+0.5)/n, n = participants in the fit",
+  "link": "logit mean, constant precision (log link)",
+  "fit": "statsmodels BetaModel ML, BFGS, maxiter 2000",
+  "standardise": "continuous predictors within the fitting sample",
+  "M0": "diagnosis + age + sex + education + vendor",
+  "M1": "M0 + density + log total SIFT2",
+  "ame": "mean over all participants of mu(later) - mu(earlier), x n/(n-1), percentage points, negative = lower in later group",
+  "ci": "2,000 group-stratified bootstrap, percentile 95%",
+  "robustness": [
+   "fractional logit (binomial quasi-likelihood GLM, Pearson X2 scale), same resamples",
+   "controls-only core, 500 splits, models on the 431 compared, delta-method p, supported if p<0.05 in >half"
+  ],
+  "reading": {
+   "M0 below, M1 includes 0": "lower coverage in the later group, accounted for by edge density and total SIFT2 in this model",
+   "M0 below, M1 below": "lower coverage in the later group, not accounted for by the connectivity terms",
+   "M0 below, M1 above": "lower coverage in the later group; higher after the connectivity terms",
+   "M0 includes 0": "no coverage difference shown (+ M1 call if it excludes 0)",
+   "M0 above": "higher coverage in the later group (+ M1 call if it excludes 0)"
+  }
+ },
+ "mediation": {
+  "exposure": "diagnosis, contrasts CN->MCI, CN->AD, MCI->AD",
+  "mediators": [
+   "density",
+   "log total SIFT2"
+  ],
+  "mediator_models": "OLS per mediator on diagnosis + covariates",
+  "outcome_model": "beta M1, no exposure-mediator interaction",
+  "estimator": "plug-in g-computation integrating over the empirical joint residual pairs (n x n)",
+  "quantities": {
+   "TE": "Q(b,b,b)-Q(a,a,a)",
+   "NDE": "Q(b,a,a)-Q(a,a,a)",
+   "NIE_joint": "Q(b,b,b)-Q(b,a,a)",
+   "IE_density": "Q(b,b,a)-Q(b,a,a)",
+   "IE_sift2": "Q(b,a,b)-Q(b,a,a)"
+  },
+  "linear_check": "OLS outcome; a*b per mediator, joint = sum, direct = c', total = c' + sum",
+  "B": 5000,
+  "ci": "group-stratified bootstrap, percentile 95%",
+  "proportion_mediated": "NIE/TE only where the TE interval excludes 0",
+  "agreement": "same sign and same interval call for TE, NDE, NIE",
+  "sensitivity": {
+   "confounders_eTIV_MTLratio_WMDice": "eTIV, mtl_ratio, WM Dice added to mediator and outcome models",
+   "mediator_mu_x_total_SIFT2": "log(mu x summed SIFT2) replaces log total SIFT2"
+  },
+  "wording": "cross-sectional decomposition; the mediators largely index tractography output; no causal language"
+ },
+ "expected_null": {
+  "primary": "p_ie = k_s/n_s of e's length bin in i's own rule; absent edge p = 0; E_i = mean over core edges",
+  "alternative": "length bin x SIFT2-weight decile within bin (ties by edge index), reported not read",
+  "quantities": [
+   "observed",
+   "expected",
+   "observed - expected"
+  ],
+  "tests": "C2 delta, BH over three contrasts",
+  "read_on": "controls-only core (500 splits), supported if p<0.05 in >half",
+  "reference": "pooled 193 core (circular)",
+  "reading": {
+   "O not supported": "no coverage difference supported in this contrast; nothing to decompose",
+   "O, D supported; E not": "the difference lies in which edges carry the exceptions, not in how many exceptions the length bins hold",
+   "O, E supported; D not": "the difference follows how many exceptions the length bins hold (and which core edges are present)",
+   "O, E, D supported": "both",
+   "O supported; neither E nor D": "neither part alone is supported"
+  }
+ },
+ "within_site_design": "Phase 7 H6: age, sex, education (+ density, log total SIFT2), site fixed effects, HC3",
+ "code_files": [
+  "A1/w1_common.py",
+  "A2/a2_run.py"
+ ],
+ "outputs": {
+  "folder": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A2/results",
+  "files": [
+   "A2_beta_ame.csv",
+   "A2_beta_ame_controls_only.csv",
+   "A2_mediation.csv",
+   "A2_mediation_reading.csv",
+   "A2_expected_coverage_null.csv",
+   "A2_expected_coverage_reading.csv",
+   "A2_within_site.csv",
+   "A2_per_participant.csv",
+   "RUN_RECORD.json"
+  ],
+  "results_text": "T/iteration6/A2/RESULTS_A2.md"
+ },
+ "run": "nice -n 10 T/.venv/bin/python -I T/iteration6/A2/a2_run.py real",
+ "code_sha256": {
+  "A1/w1_common.py": "327875b98ed037d602b39518130535ba9b9ce103ea7d41ae09ccad94f9cf1194",
+  "A2/a2_run.py": "c3dd28471efea4e36c3de40d6d27e2d4a097d0a9035b8d3c440cfbc2f784b18c"
+ }
+}

@@ -1,0 +1,153 @@
+{
+ "id": "A1",
+ "title": "Strongest-edges backbone as a comparator for the exception core",
+ "post_hoc": true,
+ "plan": "T/iteration6/PLAN_iteration6.md v2",
+ "labels": "ADNI diagnosis at the scan",
+ "inputs": {
+  "edges": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase2/edges_uniform_v3.npz",
+  "covariates": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/covariates.csv",
+  "qc": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/qc.csv",
+  "stage17_subject": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/scratch_tree/17_edr_exceptions/edr_exception_subject_level_fd_sum_len_mean.csv",
+  "stage17_thresholds": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/scratch_tree/17_edr_exceptions/edr_exception_thresholds.csv",
+  "core_reference": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase3/results/core_edges_uniform_v3.csv"
+ },
+ "input_sha256": {
+  "edges": "e8e25d7deb52eea5dd725e640465d1478c8b17c47c7d6e94d1708dd1917727f7",
+  "covariates": "fe5fa63ba6ced7b5494b427c1d1b8524d54d23ebc4750f3644a8de925420cdc4",
+  "qc": "1d62ec9b0c8dc18ab96360c7e9b8ff8117f37be8caa10881868259fca517b5df",
+  "stage17_subject": "fc52ebd116e1d4a52b78ca92525e2edc34bfe886801006ec35969debeb4c4a60",
+  "stage17_thresholds": "9530dff3de7d05327efc104cf7c1e90cb2e6dca1ba0d6552f96ac269d22008b9",
+  "core_reference": "1e6ca91d43e5e6d6a9e014cb1a771092d647aec6695608027e869634b3897ec1"
+ },
+ "qc_json_dir": "/data/derivatives/recipe_v4/chains/inputs/act10m_r2/aal",
+ "samples": {
+  "core_definition": "qc in_cohort == 1: the 671 not enrolled with SMC (no diagnosis used)",
+  "primary": "phase ADNI-3, qc_fail == 0, group in CN/MCI/AD at the scan: CN 316, MCI 176, AD 97"
+ },
+ "exception_rule": {
+  "k_sd": 3.0,
+  "min_bin_edges": 120,
+  "max_bins": 30,
+  "min_edges_per_bin_for_exceptions": 20,
+  "sd_ddof": 1,
+  "bins": "adaptive equal-count quantile bins of MNI distance over the participant's present edges",
+  "source": "Phase 3 engine (tools/phase1to5_dxscan/p3_engine.py exceptions)"
+ },
+ "core_rule": "edges in the set of more than half of the defining participants",
+ "c2": {
+  "adjust": "value ~ group + covariates (complete cases), covariate part subtracted",
+  "covariates": [
+   "age",
+   "female",
+   "education"
+  ],
+  "effect": "Cliff's delta(first, second), positive = lower in the later group",
+  "test": "Brunner-Munzel two-sided",
+  "multiplicity": "Benjamini-Hochberg over the three contrasts",
+  "contrasts": [
+   "CN-MCI",
+   "CN-AD",
+   "MCI-AD"
+  ]
+ },
+ "connectivity_terms": {
+  "density": "share of the 11,781 pairs of the 154 regions with streamlines",
+  "log_total_sift2": "log of the summed SIFT2 weights (fd), not multiplied by mu"
+ },
+ "within_site": {
+  "model": "OLS, group dummies + centred covariates (+ connectivity) + site fixed effects (reference = largest site)",
+  "site": "first three digits of the participant ID (ADNI site code)",
+  "se": "HC3, leverage-1 rows weight 0",
+  "ci": "normal 95%",
+  "sign": "later minus earlier, negative = lower coverage in the later group"
+ },
+ "controls_only": {
+  "splits": 500,
+  "design": "316 CN permuted; first 158 define the core; other 158 CN + all MCI + AD compared",
+  "supported": "p < 0.05 in more than half of the splits (Phase 3 rule)"
+ },
+ "parallel": {
+  "workers": 16,
+  "seeding": "numpy SeedSequence(seed).spawn(16), one stream per worker",
+  "blas_threads": 1
+ },
+ "settings": {
+  "k_sd": 3.0,
+  "min_bin_edges": 120,
+  "max_bins": 30,
+  "bootstrap_B": 2000,
+  "controls_only_splits": 500,
+  "seed_bootstrap": 2026111801,
+  "seed_controls_only": 2026111802,
+  "workers": 16
+ },
+ "sets": {
+  "EDR": "exceptions X_i; N_i = |X_i|",
+  "a_topN_weight": "N_i present edges with the largest SIFT2 weight, ties by lower edge index",
+  "b_fixedN_weight": "N present edges with the largest SIFT2 weight, N = median N_i over the 671",
+  "c_topN_residual": "N_i present edges with the largest log w - (edr_intercept + edr_slope * MNI distance), stage 17 fit"
+ },
+ "length_classes": {
+  "short_max_mm": 46.65212815,
+  "long_min_mm": 85.05919601,
+  "rule": "short <= Q1, long > Q3 (CN edges)"
+ },
+ "levels": {
+  "cov": [
+   "age",
+   "female",
+   "education"
+  ],
+  "cov_conn": [
+   "age",
+   "female",
+   "education",
+   "density",
+   "log_total_sift2"
+  ]
+ },
+ "bootstrap": {
+  "B": 2000,
+  "design": "group-stratified participant resamples of the primary sample; cores fixed; covariate fit repeated",
+  "interval": "percentile 95%"
+ },
+ "decision": {
+  "comparator": "a_topN_weight",
+  "level": "cov",
+  "quantity": "delta_EDR - delta_comparator per contrast (paired bootstrap)",
+  "reading": {
+   "interval > 0": "EDR core has the larger delta: its coverage is lower in the later group by more than the strongest-edges core's",
+   "interval < 0": "strongest-edges core has the larger delta",
+   "interval includes 0": "the two cores' coverage differences cannot be told apart"
+  },
+  "never": [
+   "Jaccard threshold",
+   "disease-specificity claim"
+  ]
+ },
+ "code_files": [
+  "A1/w1_common.py",
+  "A1/a1_run.py"
+ ],
+ "outputs": {
+  "folder": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A1/results",
+  "files": [
+   "A1_cores.csv",
+   "A1_core_edges.csv",
+   "A1_participant_jaccard.csv",
+   "A1_coverage_c2.csv",
+   "A1_delta_difference.csv",
+   "A1_controls_only.csv",
+   "A1_within_site.csv",
+   "A1_per_participant.csv",
+   "RUN_RECORD.json"
+  ],
+  "results_text": "T/iteration6/A1/RESULTS_A1.md"
+ },
+ "run": "nice -n 10 T/.venv/bin/python -I T/iteration6/A1/a1_run.py real",
+ "code_sha256": {
+  "A1/w1_common.py": "327875b98ed037d602b39518130535ba9b9ce103ea7d41ae09ccad94f9cf1194",
+  "A1/a1_run.py": "20bef0ffa644eb0c7a090f7489be8167319cf0bb330856376c89dc5b709a5bcc"
+ }
+}

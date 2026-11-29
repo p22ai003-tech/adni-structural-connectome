@@ -1,0 +1,52 @@
+{
+ "id": "B1",
+ "title": "Family-wise error control across the nine networks (Westfall-Young max-T, Freedman-Lane), beside the paper's BH families and BY",
+ "plan": "tools/iteration6/PLAN_iteration6.md v2 sections 2 and 3 (B1); critique items 5 and 6",
+ "post_hoc": true,
+ "inputs": {
+  "phase1_dir": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1",
+  "phase1_files": ["covariates.csv", "qc.csv", "features_qc.csv", "effects_long.csv (reference only)"],
+  "phase2_dir": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase2",
+  "phase2_files": ["edges_uniform_v3.npz", "results/interaction_uniform_v3_P2.csv (observed I_delta and Phase 2's permutation p)", "results/notes_uniform_v3_P2.json (bins, reference)"]
+ },
+ "reference": {"phase1_condition": "C2 ADNI-3 + age, sex, education", "phase2_condition": "P2"},
+ "outputs": {
+  "root": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/B1",
+  "run": "run/ (b1_networks.csv, b1_families.csv, b1_slopes.csv, b1_slope_families.csv, notes.json, DONE.json)",
+  "development": "reproduce/, dev_shuffled/"
+ },
+ "environment": {
+  "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
+  "NPY_DISABLE_CPU_FEATURES": "AVX512F AVX512CD AVX512_KNL AVX512_KNM AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL",
+  "OPENBLAS_CORETYPE": "ZEN"
+ },
+ "cpu": {"workers": 32, "nice": 10},
+ "sample": {"name": "primary (C2 / P2)", "primary_phases": ["ADNI-3"], "qc": "qc_fail == 0", "labels": "ADNI diagnosis at the scan (covariates.csv group)",
+            "expected_n": {"CN": 316, "MCI": 176, "AD": 97}},
+ "covariates": ["age", "female", "education"],
+ "contrasts": [["CN", "MCI"], ["CN", "AD"], ["MCI", "AD"]],
+ "measures": ["FA", "MD", "RD", "AxD"],
+ "networks": ["Visual", "Somatomotor", "DorsalAttention", "Salience_VAN", "Limbic", "Frontoparietal", "DMN", "Subcortical", "Cerebellar"],
+ "alpha": 0.05,
+ "whole_brain": {
+  "families": "12 = 4 measures x 3 contrasts; each family = the nine networks of one measure in one contrast (WB|<network>|<measure>)",
+  "statistic": "Brunner-Munzel statistic (scipy.stats.brunnermunzel, t distribution) on the C2-adjusted values; Cliff's delta reported",
+  "adjustment": "Phase 1's adjust(): value ~ group (CN/MCI/AD dummies) + centred covariates on all C2 participants, covariate part subtracted",
+  "paper_bh_family": "the three pairwise contrasts of each network x measure (manuscript Methods; p1_engine.py effects())",
+  "permutation": "Freedman-Lane: within the two compared groups value ~ 1 + age + female + education per network; residuals permuted with one permutation of the pair's participants shared by the nine networks (and the four measures) of the contrast; fitted + permuted residuals replace the pair's values, the third group keeps its observed values; Phase 1's adjustment re-run on all three groups (true labels); Brunner-Munzel recomputed",
+  "fwer_primary": "Westfall-Young step-down max |BM statistic| when n_first and n_second are equal across the nine networks of the family; step-down min-P on the Brunner-Munzel p values otherwise",
+  "also_reported": ["single-step max-T", "step-down min-P on Brunner-Munzel p values", "unadjusted permutation p", "BH over the nine networks", "BY over the nine networks", "BY over the paper's 3-contrast family"]
+ },
+ "length_slopes": {
+  "network_level": "none: Phase 2 computes length slopes for two regions only (whole brain = all edges; limbic = edges with a limbic node), not per network",
+  "families": "the paper's slope families: per region, the 12 tests of four measures in three contrasts (manuscript Methods: 'Benjamini-Hochberg q is given across the 12 tests of a region')",
+  "statistic": "Phase 2's primary I_delta: slope of signed Cliff's delta (positive = abnormal in the later group) on centred log2 bin length over ten bins at the deciles of in-cohort CN edge length",
+  "permutation": "Freedman-Lane under the family's complete null: per region x measure x bin, value ~ 1 + age + female + education on all three groups; residual rows (a participant's ten bin values together, missing values moving with them) permuted across all participants with one permutation shared by every bin, measure and region; Phase 2's adjustment (true labels) and delta per bin re-run; slopes recomputed",
+  "fwer_primary": "Westfall-Young step-down min-P on the per-test permutation p values (rank of |I_delta| among the B + 1 values); the statistics differ in scale across measures and contrasts, so max-T on |I_delta| is not used",
+  "also_reported": ["single-step min-P", "Phase 2's uncorrected p (2,000 label permutations) and the paper's BH q over 12", "BY over 12 on Phase 2's p", "BH / BY over 12 on the new unadjusted permutation p"]
+ },
+ "permutation": {"nperm": 10000, "seed": 20261118, "streams": "SeedSequence([seed, contrast index 0/1/2]) for the whole-brain pairs; SeedSequence([seed, slope_stream]) for the slopes",
+                 "slope_stream": 99, "chunk": 250, "p": "(1 + #(null >= observed)) / (1 + B)"},
+ "dev": {"shuffle_seed": 515151, "labels": "diagnosis shuffled between the 589 C2 participants (the same shuffled labels for both analyses)"},
+ "reading_rules": "see SPEC_B1.md section 5"
+}
