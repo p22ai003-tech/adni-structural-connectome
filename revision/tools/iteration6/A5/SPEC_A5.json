@@ -1,0 +1,276 @@
+{
+ "id": "A5",
+ "title": "Prediction fixes: within-fold ComBat, corrected Freedman-Lane permutation test, vendor-indicator baseline, Extra Trees",
+ "plan": "tools/iteration6/PLAN_iteration6.md v2 sections 2 and 3 (A5); critique items 1, 2, 16",
+ "post_hoc": true,
+ "inputs": {
+  "phase4_dir": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase4",
+  "phase4_dir_note": "Table 7 of manuscript _8 is built from this folder (PHC rule it4, the nearest row within 180 days); phase4_phcfix is the text's sensitivity and is not used here",
+  "files": [
+   "p4_data.csv",
+   "feature_families.csv",
+   "results/models.csv",
+   "results/comparisons.csv",
+   "results/oof_predictions.npz"
+  ]
+ },
+ "outputs": {
+  "root": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A5",
+  "run": "run/ (models.csv, comparisons.csv, oof_predictions.npz, combat_check.json, notes.json, DONE.json)",
+  "development": "reproduce/, dev_shuffled/, check_dev/"
+ },
+ "environment": {
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "NUMEXPR_NUM_THREADS": "1",
+  "NPY_DISABLE_CPU_FEATURES": "AVX512F AVX512CD AVX512_KNL AVX512_KNM AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL",
+  "OPENBLAS_CORETYPE": "ZEN"
+ },
+ "cpu": {
+  "workers": 32,
+  "nice": 10
+ },
+ "sample": {
+  "name": "primary",
+  "primary_phases": [
+   "ADNI-3"
+  ],
+  "labels": "ADNI diagnosis at the scan (p4_data.csv group)",
+  "labelled": [
+   "CN",
+   "MCI",
+   "AD"
+  ]
+ },
+ "targets": {
+  "cdrsb": "reg",
+  "adas13": "reg",
+  "phc_mem": "reg",
+  "phc_exf": "reg",
+  "mmse": "reg",
+  "faq": "reg",
+  "cdr_impaired": "clf"
+ },
+ "primary_targets": [
+  "cdrsb",
+  "adas13",
+  "phc_mem",
+  "phc_exf"
+ ],
+ "within_groups": [
+  "CN",
+  "MCI",
+  "AD"
+ ],
+ "cv": {
+  "folds": 5,
+  "repeats": 20,
+  "seed0": 0,
+  "splitter": "StratifiedKFold(5, shuffle=True, random_state=seed0 + repeat)",
+  "strata": "diagnosis (continuous scores, all groups); diagnosis|outcome (CDR >= 0.5); within a group: above/below the median (continuous) or the outcome (binary)",
+  "within_group_minimum": "skipped when n < 30, fewer than 2 strata or a stratum smaller than 5 (Phase 4's rule)"
+ },
+ "ridge": {
+  "alphas_logspace": [
+   -3,
+   5,
+   33
+  ],
+  "regression": "RidgeCV(gcv_mode='svd')",
+  "classification": "RidgeClassifierCV(class_weight='balanced')",
+  "pipeline": "SimpleImputer(median) -> StandardScaler -> ridge, fitted on the training fold"
+ },
+ "vendor": {
+  "levels": [
+   "GE",
+   "Philips",
+   "Siemens"
+  ],
+  "reference": "Siemens"
+ },
+ "combat": {
+  "package": "neuroCombat 0.2.12 (tools/.venv)",
+  "batch": "vendor",
+  "protected_categorical": [
+   "group (diagnosis; dropped inside a single diagnostic group, where it is constant)",
+   "female"
+  ],
+  "protected_categorical_other": [
+   "female"
+  ],
+  "protected_continuous": [
+   "age",
+   "education"
+  ],
+  "eb": true,
+  "parametric": true,
+  "features": "the connectome features of the model (F1-F4 columns); covariates, diagnosis and vendor dummies are not harmonised",
+  "imputation": "training-fold medians of each connectome feature, applied to training and held-out rows, before ComBat (as condition C3 imputes before ComBat)",
+  "min_per_batch": 3,
+  "usable_rule": "a feature is harmonised when every vendor of the training fold has >= 3 non-missing values and a positive SD (C3's rule); otherwise it passes through imputed but unharmonised (the maximum count per model is written to models.csv)",
+  "test_fold": "neuroCombatFromTraining(held-out features, held-out vendors, training estimates): it does not read the held-out covariates; it uses the training mean of the protected-covariate part and also divides the held-out biological deviation by sqrt(delta*)"
+ },
+ "combat_check": {
+  "task": [
+   "cdrsb",
+   null
+  ],
+  "repeat": 0,
+  "fold": 0,
+  "model": "C+Dx+F1-4",
+  "identity_tolerance_over_sd": 1e-08,
+  "checks": {
+   "a": "batch-only fit: neuroCombatFromTraining applied to the training rows equals neuroCombat's own output (max |diff| / feature SD <= tolerance)",
+   "b": "protected covariates: neuroCombatFromTraining(training rows) - neuroCombat output = (covariate part - its training mean) x (1/sqrt(delta*) - 1) (max residual / SD <= tolerance); the size of that term is reported",
+   "c": "held-out rows: neuroCombatFromTraining vs a neuroCombat fit on training + held-out rows together (per-feature correlation and |diff| / SD), reported"
+  },
+  "gate": "the run stops if a or b fails"
+ },
+ "phase4": {
+  "compare": [
+   [
+    "C+F1",
+    "C"
+   ],
+   [
+    "C+F1-2",
+    "C+F1"
+   ],
+   [
+    "C+F1-3",
+    "C+F1-2"
+   ],
+   [
+    "C+F1-4",
+    "C+F1-3"
+   ],
+   [
+    "C+F1-4",
+    "C"
+   ],
+   [
+    "C+Dx",
+    "C"
+   ],
+   [
+    "C+Dx+F1",
+    "C+Dx"
+   ],
+   [
+    "C+Dx+F1-2",
+    "C+Dx+F1"
+   ],
+   [
+    "C+Dx+F1-3",
+    "C+Dx+F1-2"
+   ],
+   [
+    "C+Dx+F1-4",
+    "C+Dx+F1-3"
+   ],
+   [
+    "C+Dx+F1-4",
+    "C+Dx"
+   ],
+   [
+    "C+Dx+F2",
+    "C+Dx"
+   ],
+   [
+    "C+Dx+F3",
+    "C+Dx"
+   ],
+   [
+    "C+Dx+F4",
+    "C+Dx"
+   ],
+   [
+    "C+Dx+F1-4",
+    "C+F1-4"
+   ]
+  ],
+  "within_group_compare": [
+   [
+    "C+F1-4",
+    "C"
+   ]
+  ],
+  "permute_within_dx": {
+   "C+F1-4|C": false,
+   "C+Dx+F1-4|C+Dx": true
+  },
+  "nperm": 500,
+  "note": "Phase 4's generator (seed 7 per score x group) is replayed in its order, including the draws its permutation test took, so every bootstrap interval here uses the same participant resamples as the Phase 4 interval of the same comparison"
+ },
+ "new_comparisons": [
+  [
+   "ridge|none|C+Dx+V",
+   "ridge|none|C+Dx"
+  ],
+  [
+   "ridge|raw|C+Dx+V+F1-4",
+   "ridge|none|C+Dx+V"
+  ],
+  [
+   "et|combat|C+Dx+F1-4",
+   "ridge|none|C+Dx"
+  ],
+  [
+   "et|combat|C+Dx+F1-4",
+   "et|none|C+Dx"
+  ],
+  [
+   "et|none|C+Dx",
+   "ridge|none|C+Dx"
+  ]
+ ],
+ "new_comparisons_note": "all scores, all participants of the primary sample; each draws fresh resamples from the same generator after Phase 4's draws, in this order",
+ "bootstrap": {
+  "resamples": 2000,
+  "seed": 7,
+  "unit": "participants, stratified as the folds",
+  "statistic": "score(model a) - score(model b) on the repeat-averaged out-of-fold predictions",
+  "interval": "2.5th-97.5th percentiles"
+ },
+ "permutation": {
+  "nperm": 500,
+  "repeats": 5,
+  "chunk": 25,
+  "seed": 20261118,
+  "comparison_ids": {
+   "C+F1-4|C": 0,
+   "C+Dx+F1-4|C+Dx": 1,
+   "C+Dx+V+F1-4|C+Dx+V": 2
+  },
+  "tested": [
+   "combat C+F1-4 vs C (all; and within CN, MCI, AD)",
+   "combat C+Dx+F1-4 vs C+Dx (all)",
+   "raw C+Dx+V+F1-4 vs C+Dx+V (all)"
+  ],
+  "scheme": "Freedman-Lane: the connectome block (missing values = full-sample medians, as Phase 4) is regressed on [1, the smaller model's predictors, vendor dummies]; the residuals are shuffled within vendor x diagnosis when diagnosis is in the smaller model, within vendor otherwise (within a diagnostic group: within vendor); one shuffle moves the whole residual row; fitted + shuffled residuals go through the full pipeline (training-median imputation -> ComBat -> scale -> ridge) in every fold of the first 5 repeats",
+  "statistic": "mean R2 (AUC) over the 5 repeats of the larger model minus that of the smaller model (the same 5 repeats)",
+  "p": "(1 + #(null >= observed)) / (1 + P)"
+ },
+ "extra_trees": {
+  "n_estimators": 500,
+  "min_samples_leaf": 5,
+  "max_features": 0.33,
+  "bootstrap": false,
+  "class_weight_clf": "balanced",
+  "seed_base": 6000,
+  "seed_rule": "random_state = seed_base + 100 x repeat + fold",
+  "tuning": "none (fixed hyperparameters)",
+  "pipeline": "connectome block: training-median imputation -> ComBat (as the ridge models); no scaling; ET without connectome features: training-median imputation only; scores: predict (regression), predict_proba[:, 1] (CDR >= 0.5, AUC)"
+ },
+ "dev": {
+  "shuffle_seed": 424242,
+  "labels": "diagnosis and every score (with its lag) moved together, as one block, between primary-sample participants"
+ },
+ "reading_rules": "see SPEC_A5.md section 5",
+ "run_checks": {
+  "combat_check": "section combat_check; gate",
+  "raw_pipeline_vs_phase4": "every primary row of Phase 4's models.csv / comparisons.csv (gain and interval) and every out-of-fold vector reproduced to < 1e-9, else the run refuses to finish",
+  "run_once": "the run refuses to start if run/DONE.json exists"
+ }
+}

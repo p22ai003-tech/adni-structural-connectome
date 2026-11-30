@@ -3,6 +3,11 @@
 Diffusion MRI to structural connectomes to the statistical and machine-learning
 results behind the thesis. Two pipelines, each with one entry point.
 
+**Imaging Neuroscience manuscript (2026).** Its results come from `revision/`: recipe v4 (one signed from-DICOM recipe)
+and the analysis chain re-run on ADNI's diagnosis at the scan, with the post hoc analyses and the table and figure
+builders. Run order, the code behind each table and figure, and how to run it on another machine:
+[revision/README.md](revision/README.md).
+
 ```bash
 # describe your study once: where the data is, how it is laid out, where output goes
 python sc_study.py --init configs/study.yaml

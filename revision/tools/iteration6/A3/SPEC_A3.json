@@ -1,0 +1,174 @@
+{
+ "id": "A3",
+ "title": "Ruler-consistent AAL3 re-analysis (length along the streamlines)",
+ "spec_md": "SPEC_A3.md",
+ "labels": "ADNI diagnosis at the scan: /data/derivatives/recipe_v4/cohort/dx_at_scan/dx_at_scan.csv",
+ "primary_sample": "ADNI-3 after Phase 1 quality control, CN/MCI/AD at the scan; expected CN 316, MCI 176, AD 97",
+ "pooled_sample": "all ADNI phases in the analysis cohort, CN/MCI/AD at the scan; expected CN 324, MCI 186, AD 146",
+ "adjustment": "age, sex, education (Phase 1's C2: value ~ group + covariates, covariate part subtracted)",
+ "design": "across-site (as the paper); A4 adds a within-site column",
+ "post_hoc": true,
+ "engine_seeds": {
+  "phase1": 20261024,
+  "phase2": 20261025,
+  "phase3": 20261025
+ },
+ "bootstrap_B": 2000,
+ "phase3_splits_R": 500,
+ "cpu_env": {
+  "NPY_DISABLE_CPU_FEATURES": "AVX512F AVX512CD AVX512_KNL AVX512_KNM AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL",
+  "OPENBLAS_CORETYPE": "ZEN",
+  "BLAS_threads": 1
+ },
+ "labels_at_scan_run": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan",
+ "rulers": {
+  "MNI": {
+   "measure": "mni_distance",
+   "source": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan",
+   "boundaries_mm": [
+    46.65212815,
+    85.05919601
+   ],
+   "note": "the paper; read only"
+  },
+  "PP": {
+   "measure": "per_person",
+   "root": "act10m_r2_it6_pp",
+   "note": "each participant's own mean streamline length"
+  },
+  "CTRL": {
+   "measure": "control_median_act",
+   "root": "act10m_r2_it6_ctrl",
+   "ruler_file": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A3/rulers/ruler_cnscan_real.npz",
+   "reference_controls": "CN at the scan, ADNI-3, Phase 1 QC passed (qc_fail 0, in_cohort 1); expected 316",
+   "function": "iit_chain.control_median_edges on the raw act10m_r2 matrices",
+   "min_share": 0.5
+  }
+ },
+ "roots": {
+  "parent": "/data/derivatives/recipe_v4/chains",
+  "real": [
+   "act10m_r2_it6_pp",
+   "act10m_r2_it6_ctrl"
+  ],
+  "rehearsal": [
+   "act10m_r2_it6_pp_reh",
+   "act10m_r2_it6_ctrl_reh"
+  ],
+  "inputs": {
+   "aal": "/data/derivatives/recipe_v4/chains/inputs/act10m_r2/aal",
+   "dkt": "/data/derivatives/recipe_v4/chains/inputs/act10m_r2/dkt"
+  },
+  "settings": {
+   "SC_DENSITY_FLOOR": "none",
+   "SC_SMC": "hold_out",
+   "IIT_PRIMARY_SAMPLE": "adni3",
+   "SC_N_NODES": 154,
+   "IIT_R4_FIELD": "wm_dice",
+   "IIT_R4_MIN": 0,
+   "IIT_FASTSURFER": "/data/derivatives/recipe_v4/derived/fastsurfer_same_visit",
+   "SC_LABELS": "real (rehearsal: shuffled)",
+   "SC_LABEL_SEED_rehearsal": 20261118
+  },
+  "steps": [
+   "iit_chain.py init",
+   "exclusions",
+   "rebuild/build_tree.sh (35 stages)",
+   "p15_tree.py <root> scan (stages 17/19/20 on labels at the scan)",
+   "Phase 1: p1_covariates, p1_features, p1_audit, p1_engine C0 C0q C1-C11 (B 2000), p1_merge, p1_tables",
+   "Phase 2: p2_edges, p2_engine P0 P2 P10 P11 (B 2000), p2_tables",
+   "Phase 3: p3_engine (R 500), p3_tables"
+  ],
+  "draws_saved": true
+ },
+ "rehearsal": {
+  "labels": "chain permutation of the 671-participant master cohort, seed 20261118; diagnosis at the scan moved with the same donor map",
+  "labels_file": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A3/rehearsal/dx_at_scan_shuffled_20261118.csv",
+  "ruler_file": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A3/rulers/ruler_cnscan_rehearsal.npz",
+  "output": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A3/tables_rehearsal"
+ },
+ "boundaries": "short <= CN Q1, long > CN Q3 of pooled upper-triangle lengths of CN-present edges (stage 17), per ruler",
+ "phase2_bins": "ten bins at the deciles of the ruler's CN edge lengths",
+ "exceptions": "SIFT2 > mean + 3 SD within <= 30 adaptive equal-count bins (>= 120 edges) of the ruler's length, per participant",
+ "core": "edges exceptional in more than half of the pooled labelled cohort (Phase 3 P0)",
+ "reclassification": {
+  "present": "count > 0 and SIFT2 > 0 (len and fd finite in Phase 2's edge cache), first 154 nodes",
+  "mni_long_boundary_mm": 85.05919601,
+  "min_count_sensitivity": 5,
+  "group_test": "per-participant share, C2 adjustment, Cliff's delta + Brunner-Munzel, BH over the three contrasts",
+  "read_quantities_pp": [
+   "mni_short_pp_long",
+   "mni_long_pp_short",
+   "jaccard_sr_mni_pp",
+   "jaccard_lr_mni_pp"
+  ],
+  "read_quantities_ctrl": [
+   "ctrl_no_length_share"
+  ]
+ },
+ "outputs": {
+  "real": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A3/tables_real",
+  "tables": [
+   "a3_short_long.csv",
+   "a3_slopes.csv",
+   "a3_slopes_compare.csv",
+   "a3_core.csv",
+   "a3_core_overlap.csv",
+   "a3_core_mni_classes.csv",
+   "a3_reclass_participant_summary.csv",
+   "a3_reclass_group_tests.csv",
+   "a3_reclass_crosstab.csv",
+   "a3_ruler_coverage.json",
+   "a3_meta.json"
+  ],
+  "tost": [
+   "a4_tost_pp/",
+   "a4_tost_ctrl/"
+  ]
+ },
+ "reading_rules": {
+  "RR1": "all-edge short-minus-long (Phase 2 P2 quartiles): 95% CI category per contrast (short larger: lo > 0; long larger: hi < 0; neither); 'does not depend on the ruler' only if all three are 'neither' as under MNI; else name contrast and direction",
+  "RR2": "exception edges (Phase 1 C2 EX): same categories, per contrast same as / different from MNI",
+  "RR3": "slopes I_delta per region: cells with permutation p < 0.05 (sign) and BH q < 0.05 over 12; 'unchanged' only if both sets with signs equal MNI's; else list gained / lost; mixed model reported, not read",
+  "RR4": "core: Jaccard / Dice reported, no threshold; coverage C2: 'unchanged' only if the contrasts with q < 0.05 are the same as under MNI and, for those, the sign of delta is the same; held-out CN and density-adjusted reported, not read",
+  "RR5": "reclassification descriptive; group dependence read from the listed quantities: a contrast with BH q < 0.05 = 'class membership differs between these groups' for that quantity",
+  "RR6": "no statement on which ruler is right; wording names the ruler; rehearsal results never quoted"
+ },
+ "tost": "A4's rules (tost_lib.py): 90% percentile interval, bound = max |limit|, TOST strict inside +-0.05",
+ "code_sha256": {
+  "iteration6/A3/it6_common.py": "a3a66b86dffff033fdcd3e5669ee9b0a30936f0fc90cd25c1469ae3bec7b4f08",
+  "iteration6/A3/a3_labels.py": "bd972bd30792c7b700655959eb9c3a9377ceb4297002f7f749e99c8ffdd2d2e4",
+  "iteration6/A3/a3_ruler.py": "37c3d66053d73d4b79d77a255918154585691ea4f094e40d58bbe8619878ac34",
+  "iteration6/A3/a3_root.sh": "96dafe26d911256f22fb3a0b23e447496af324f586987f4c14b13bd2caa33def",
+  "iteration6/A3/a3_real.sh": "25e55e3c1ffbb56680af3b1d298f0c80377bd46fef46f45fea6e76ed33d70cad",
+  "iteration6/A3/a3_analysis.py": "77f9805d83be61684a946fa26b6cbbd201037a086e2298db32966ffff2d5cb51",
+  "iteration6/A4/tost_lib.py": "0b0b1d6cbc627f6a9e8fa9128fb45eb0e110c304e647571847d264016116785e",
+  "iteration6/A4/a4_tost.py": "236c5cb2a56308ecf083f01d7ad71acb55cfdb618e259ee4964c553346a24ba5",
+  "iteration6/A3/p15/it6_run.py": "0c9747e9a2ac3c00f2e69efcbc6b5c556ffc542898fad607297c7e5816f23a5b",
+  "iteration6/A3/p15/p15_guard.py": "979a4d5931e99ddd5b0b53c6c65599a4a2365226989c673673d99e61ca43f08e",
+  "iteration6/A3/p15/p15_tree.py": "b97609acdbe9799129875678875c51bfa0021ad3b4785f13afeb248e711a709e",
+  "iteration6/A3/p15/p1_covariates.py": "18c3f4a5c80a0f5da5653ee21bfb533c9d13cd71a9896bd7861c9d5fde2a5046",
+  "iteration6/A3/p15/p1_features.py": "4ccd464341e195f9f6dd3c998fd94073de22732f8c1b72933eba3f0fdf6271f0",
+  "iteration6/A3/p15/p1_audit.py": "b0a6242ddacb2d9716a7b273c817f0129ecc01d91aae514100373b4ff4d41f45",
+  "iteration6/A3/p15/p1_engine.py": "e4f907c0b0344a98085d8728a225cfe114a5f1482a8892c4eaa0fa0887e08afc",
+  "iteration6/A3/p15/p1_merge.py": "bc64244831ed55e576668d4192fd326659c97983aa5492e4bbae54da1e921329",
+  "iteration6/A3/p15/p1_tables_figs.py": "d5c78853edc7086b82972bc84cd8c06fbbe34697ebed0f5e48830a4ca3fafbfc",
+  "iteration6/A3/p15/p2_edges.py": "a6e018ede2530c8a09fe3d474fcfd42acd9762282036b880f46dc7be72f78459",
+  "iteration6/A3/p15/p2_engine.py": "b0432a00590e181205230c0c6abba43c0ead2c054a21341835d6b6d637210977",
+  "iteration6/A3/p15/p2_tables_figs.py": "9c8f9c6321c04ec7fd5656aa394bfa636fd4e702a7c79555a8f7c9922b01573b",
+  "iteration6/A3/p15/p3_engine.py": "86e7aaed90fb581ee2f61664038d956b1074e0fd5906a80693650e6476a9031e",
+  "iteration6/A3/p15/p3_tables_figs.py": "3dd8e041a522d725caf558b0f90a76e6cea4d3021614497b2979a3c6d27b47d8"
+ },
+ "recorded_not_gated_sha256": {
+  "iit_chain.py": "66cac26af0f360a184b7fb971ea0adde7e295d305f2820a1b5e49592d318ccba",
+  "chain_lib.sh": "53e49ea3c28cb4f7e83b975b97b542099b8c0cd824d2fd172c2e17456353e3ad",
+  "rebuild/build_tree.sh": "c8dc16c736825e9234c4c6b3a1845234a00d9153034f05a768d932ebfd2fa91f",
+  "/home/ec2-user/exp/sc_cohort_settings.py": "d56776674ca953f1be8af862329717274be5336566eb41c0cd5f72ddd5f4cae0",
+  "iteration6/A3/a3_results.py": "ca4d0b3a9ae6fedd5d55fe42267caf299c76dd1347622cc4cbf62ab239eaf7cd",
+  "iteration6/A4/a4_results.py": "db7194cda9dc19fcd3005370a4d7a06e1eabc674ad0054150a5abe3e32d35deb",
+  "iteration6/A3/p15/it6_hooktest.py": "baf165bee4d3c0dd27256af2b6c2ace1fc8a71d5fe10ef67f7b518eb3c815d5b",
+  "iteration6/A3/p15/it6_a4_rehearsal.py": "91ba79cfa159a7981956c4a15f0f7b48b7afa763cb39c348d0fbdab572501cd1",
+  "iteration6/A3/it6_spec.py": "486effe1f2b804a51220cf4b6044f8ec1f0dff6d54b84782860704132b509b74"
+ },
+ "written_utc": "2026-11-18T06:37:03Z"
+}

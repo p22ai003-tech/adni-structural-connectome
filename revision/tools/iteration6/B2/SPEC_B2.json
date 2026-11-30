@@ -1,0 +1,138 @@
+{
+ "id": "B2",
+ "title": "Tract-segment CSF / partial-volume control (post hoc)",
+ "labels": "ADNI diagnosis at the scan",
+ "sessions": {
+  "list_file": "/data/derivatives/recipe_v4/iteration6_csf/units_b2.csv",
+  "list_sha256": "050c04a473a29cde613c6448aba1bf6c35fbbfd8a69eb7fc3a7ed99ca12d7a21",
+  "n": 589,
+  "definition": "phase == ADNI-3, qc_fail == 0, age/female/education present, group in {CN, MCI, AD} (diagnosis at the scan)",
+  "groups": {
+   "CN": 316,
+   "MCI": 176,
+   "AD": 97
+  },
+  "vendors": {
+   "Siemens": 378,
+   "GE": 114,
+   "Philips": 97
+  },
+  "order_file": "/data/derivatives/recipe_v4/iteration6_csf/order_b2.csv",
+  "order_sha256": "f8517b6fb596e72f6baa1139b279f5867341e222fd73e3392de597d639da9998",
+  "order_rule": "6 multi-shell sessions first (8 threads), then the other 583 in numpy default_rng(20261118).permutation order of the sorted session names",
+  "cutoff": "Thu 19 Nov 2026 17:00 IST (11:30 UTC) or an earlier time set by the coordinator: the analysis runs on the sessions finished by then; running ones are stopped"
+ },
+ "inputs": {
+  "covariates": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/covariates.csv",
+  "covariates_sha256": "fe5fa63ba6ced7b5494b427c1d1b8524d54d23ebc4750f3644a8de925420cdc4",
+  "qc": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/qc.csv",
+  "qc_sha256": "1d62ec9b0c8dc18ab96360c7e9b8ff8117f37be8caa10881868259fca517b5df",
+  "paper_effects": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/phase1/effects_long.csv",
+  "paper_effects_sha256": "69e173754f748ab7b81069c92ea630bff534ba13e7217b17ee6d0945223a49a6",
+  "paper_effects_rows": "condition starts with 'C2', kind == 'WB'",
+  "network_mapping": "/home/ec2-user/exp/atlas/AAL/AAL3_network_mapping.csv",
+  "network_mapping_sha256": "77390c886aa37ef180c4493b8fc2e802f3da16d075fd055ee5ea6016c70f12f3",
+  "recipe_run_kept_files": "/data/derivatives/recipe_v4/cohort/work/C/<session>/ and /data/derivatives/recipe_v4/cohort/work/_shared/<session>/ (read only)",
+  "raw_dicom": "/data/Images/dti/<subject>/*/*/I<image id>"
+ },
+ "per_session": {
+  "code": "T/iteration6/B2/b2_session.py (sha256 recorded per session in qc/<session>.json and per stage marker)",
+  "streamlines": 1000000,
+  "tckgen": "iFOD2 -act 5tt -backtrack -crop_at_gmwmi -seed_dynamic wmfod -cutoff 0.06 -angle 45 -minlength 10 -maxlength 250 -step 1",
+  "rng_seed": "int(md5('<session>:1').hexdigest()[:7], 16) (the recipe's, --seed 1)",
+  "sift2": "tcksift2 -act 5tt -out_mu",
+  "eddy": "eddy_cpu --slm=linear --data_is_shelled --repol --topup=<kept topup> (no --initrand, as the recipe)",
+  "topup": "reused from the recipe run (topup_fieldcoef.nii.gz, topup_movpar.txt)",
+  "model": "b=1000 shell; dwibiascorrect ants; dwi2mask; dwi2response dhollander; dwi2fod csd lmax 8; dwi2tensor; tensor2metric",
+  "5tt": "5ttgen freesurfer <kept aparc_dwi1mm.nii.gz> -lut FastSurfer FreeSurferColorLUT -sgm_amyg_hipp -nocrop",
+  "fast": "fast -t 1 -n 3 on kept _shared/<session>/t1brain.nii.gz; classes ordered CSF < GM < WM by mean T1",
+  "fractions_to_dwi": "antsApplyTransforms -n Linear with align.json xfm onto the DWI grid supersampled k = ceil(max voxel / 0.7) per axis, block mean",
+  "wm_mask_threshold": 0.9,
+  "sampling": "tcksample -stat_tck mean (length-weighted); a = trilinear; a_nn = -nointerp; m = mask -nointerp; b = mean(value x mask, -nointerp) / m, missing if m == 0",
+  "assignment": "tck2connectome <kept nodes166.nii.gz> -assignment_radial_search 2 -symmetric -zero_diagonal",
+  "edge_value": "plain mean over assigned streamlines (i>0, j>0, i!=j) of per-streamline values finite and > 0 (rv4_subject.s7_qc)",
+  "gates": {
+   "noise_map_max_rel_diff": 0.0001,
+   "eddy_inputs_equal": true,
+   "fa_r_with_kept_min": 0.95,
+   "fast_wm05_fa025_dice_min": 0.5
+  },
+  "retries": 1
+ },
+ "network_values": {
+  "recipe": "p1_features.networks, whole brain (WB): node mean over off-diagonal edges with finite value > 0, network mean of node means weighted by edge counts",
+  "n_nodes": 154,
+  "networks": [
+   "Visual",
+   "Somatomotor",
+   "DorsalAttention",
+   "Salience_VAN",
+   "Limbic",
+   "Frontoparietal",
+   "DMN",
+   "Subcortical",
+   "Cerebellar"
+  ],
+  "quartet_mask": "p1_audit.mask_values: FA > 1 or FA < 0.05 or AxD < RD or MD/AxD/RD > 3.0e-3 -> quartet missing",
+  "variants": [
+   "a",
+   "a_nn",
+   "b"
+  ]
+ },
+ "group_effects": {
+  "condition": "C2: value ~ group + age + female + education, covariate terms subtracted (p1_engine.adjust)",
+  "effect": "Cliff's delta(first, second)",
+  "test": "Brunner-Munzel, two-sided",
+  "contrasts": [
+   [
+    "CN",
+    "MCI"
+   ],
+   [
+    "CN",
+    "AD"
+   ],
+   [
+    "MCI",
+    "AD"
+   ]
+  ],
+  "bh_family": "the three contrasts of each network x measure",
+  "eligibility": ">= 5 values per group",
+  "features": [
+   "a",
+   "b",
+   "a_nn",
+   "d = b - a",
+   "d_nn = b - a_nn",
+   "network keep share"
+  ]
+ },
+ "reading_rule": {
+  "R1": {
+   "cells": 108,
+   "sign_agreement_where_paper_q_lt": 0.05,
+   "count_tolerance_networks": 2,
+   "also": "median |delta_a - delta_paper|, Pearson r"
+  },
+  "R2": {
+   "S": "networks with q_a < 0.05",
+   "rho": "sum_S sign(delta_a) delta_b / sum_S sign(delta_a) delta_a",
+   "bootstrap": {
+    "B": 2000,
+    "seed": 20261118,
+    "scheme": "paired, within each of the two groups, on adjusted values"
+   },
+   "holds_lower_bound_min": 0.8,
+   "smaller_upper_bound_max": 0.8
+  },
+  "R3": "C2 on d = b - a; q < 0.05 reported with direction",
+  "sensitivity": "R2 with a_nn as the reference (secondary)"
+ },
+ "outputs": {
+  "per_session": "/data/derivatives/recipe_v4/iteration6_csf/",
+  "analysis": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/B2/",
+  "results": "T/iteration6/B2/RESULTS_B2.md"
+ }
+}

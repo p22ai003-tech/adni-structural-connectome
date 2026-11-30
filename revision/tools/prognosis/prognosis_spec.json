@@ -1,0 +1,566 @@
+{
+ "name": "iit_5 prognosis: does the connectome at the scan predict later cognitive decline?",
+ "spec_version": "1.2.0",
+ "written": "2026-11-09",
+ "gate": "The real outcome run reads the sealed later-assessment values only if tools/prognosis/PROGNOSIS.FROZEN exists and holds the sha256 of this file (hex, one line). Every output folder records the sha256 of the spec it was made with; the run refuses inputs made with another spec.",
+ "plan": {
+  "file": "/home/ec2-user/exp/docs/iit_dipanjan/tools/prognosis/PLAN.md",
+  "version": "v2",
+  "sha256": "1d6521a1e5704f700498298abec350199f67018adf16ff2e9dba283354d60809",
+  "approved": "2026-11-09 13:44 IST, user: 'ok to both' (tools/bayes/APPROVAL_RECORD.md)"
+ },
+ "blinding": {
+  "allowed_before_freeze": [
+   "diagnosis at the scan (analysis_frame.csv column 'group')",
+   "baseline covariates, including the baseline value of each outcome",
+   "the 108 Phase 4 connectome features",
+   "visit dates and counts of later assessments (not their values)",
+   "registry and discontinuation records"
+  ],
+  "forbidden_columns": [
+   "group_enrolment"
+  ],
+  "later_values": "written only into the sealed folder; read back only by prog_run.py in real mode after the gate passes",
+  "identifiers": "never printed; files holding identifiers stay on this server"
+ },
+ "data": {
+  "adnimerge2_dir": "/home/ec2-user/exp/cohort/adnimerge/extracted/ADNIMERGE2/data",
+  "adnimerge2_version": "0.1.4",
+  "adnimerge2_downloaded": "2026-10-05",
+  "tables_sha256": {
+   "CDR": "e72802f42612e56ecc6e8aff804d9a69fbc3df087c89dd6ee74fe3c761f078e8",
+   "PACC": "e1c7dbdd937d048abf9c0b957b6590f81c294c2ab42b21f1780615241536b701",
+   "ADAS": "0dcc4725396b5badd4a93c8fe45aa10440aa0452d63d1971931154fcf0fbac86",
+   "ADSP_PHC_COGN": "87c5f68b56262c8f4c46841d46f911ce8c257fabcbe993a64ef3c9664d19f97a",
+   "ADSL": "338c2e2d9bda79b80e38c9a60f6d2cb62c59713dc5cd996698430ce75612ebc6",
+   "APOERES": "e010d28dc52cbcf26d884a0878ba0c221072317b2310a91f7245a92052db0947",
+   "REGISTRY": "85e46d3f853ac70b3a2e644e9664c7e4b19cc8f8cb21ba3f3820e420aa7181f3",
+   "STUDYSUM": "33154e6ca7ed97a5ddfdc6140ca15391dbcd05f8fbf5c171e592563e706e3f21",
+   "TREATDIS": "0af161e1ee04c4cb37575f7cf198933ab502eefc2393811b508aa65d96b04adc",
+   "ANTIAMYTX": "0906de544707e9d41d85e4c8df26888fb73254a2098aca01fb9aa2eac310871e",
+   "DXSUM": "fa8d740fa39685e9a2627fc31316d7639cbc385bd8f1b1e2a6557b83a35c4a04",
+   "FAQ": "9d808ce4d8c688e47743178253cc71210b42a5b5d90b1656335ab51249023f4f"
+  },
+  "id_keys": "PTID = analysis-frame subject_id; RID from phase1 covariates.csv; ADSL and ADRS use SUBJID = RID (string)",
+  "analysis_frame": {
+   "path": "/data/derivatives/recipe_v4/chains/act10m_r2/phase7_dxscan/inputs/analysis_frame_rebuilt.csv",
+   "sha256": "9857d651cd2aafa0309ec9940f28b32e59528b2ba6d287be73dd100de1bfc705",
+   "note": "rebuilt frame: labels = diagnosis at the scan (CN 316, MCI 176, AD 97), edge-length thresholds rebuilt from the CN at the scan; same rows; 44/108 features differ from analysis_frame.csv, all r >= 0.998"
+  },
+  "feature_families": {
+   "path": "/data/derivatives/recipe_v4/chains/act10m_r2/phase7_dxscan/inputs/feature_families.csv",
+   "sha256": "c73bbce8cf4b35ea97a5030ade32873d7b711e95844afd48a54c225fde306ba7",
+   "n_features": 108
+  },
+  "covariates": {
+   "path": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1/covariates.csv",
+   "sha256": "1109b52341ba951bb0f8f1c0519f0f28c43ddbd0c7e81082ce198376c556a105",
+   "used": [
+    "RID",
+    "scan_date",
+    "hippocampus",
+    "etiv"
+   ]
+  }
+ },
+ "outputs": {
+  "root": "/data/derivatives/recipe_v4/prognosis",
+  "assembly": "assembly",
+  "sealed": "sealed",
+  "score": "score",
+  "validity": "validity",
+  "run": "run",
+  "rehearsal": "rehearsal"
+ },
+ "samples": {
+  "label_column": "group",
+  "stages": [
+   "MCI",
+   "CN"
+  ],
+  "score_training_groups": [
+   "CN",
+   "AD"
+  ],
+  "stage_claims": "MCI and CN are separate claims"
+ },
+ "time": {
+  "zero": "diffusion scan date (phase1 covariates.csv scan_date)",
+  "unit": "years",
+  "days_per_year": 365.25
+ },
+ "baseline_rule": {
+  "window_days": 180,
+  "pick": "the valid assessment nearest the scan date within +/- window_days; ties: the earliest date",
+  "per_outcome_validity": "see outcomes.*.valid; PHC: precision flag == 1 and not a screening row; mPACC: all four components present (full battery)"
+ },
+ "later_assessments": {
+  "definition": "valid assessments of the same outcome dated more than min_days_after_baseline after the baseline date and at most horizon_years after the scan",
+  "min_days_after_baseline": 90,
+  "horizon_years": 4.0,
+  "same_validity_as_baseline": true,
+  "beyond_horizon": "every later assessment (no horizon) is assembled and sealed; analyses apply the horizon (4 y), the no-horizon and 6-year sensitivities use the rest"
+ },
+ "entry_rule": {
+  "min_later_assessments": 1,
+  "at_least_one_later_days_after_baseline": 365,
+  "sensitivity_min_later_assessments": 2,
+  "counted_within_horizon": true
+ },
+ "outcomes": {
+  "cdrsb": {
+   "label": "CDR Sum of Boxes",
+   "table": "CDR",
+   "column": "CDRSB",
+   "date": "VISDATE",
+   "valid": {
+    "min": 0,
+    "max": 18
+   },
+   "worse": "higher",
+   "remote_flag": {
+    "CDSOURCE_remote": [
+     "Telephone Call/Video Call",
+     "Telephone Call"
+    ],
+    "CDVERSION_informant_only": [
+     "CDR version 2- Full interview with only informant",
+     "CDR version 3- Abbreviated interview with only informant",
+     "CDR version 3- Abbreviated (Only to be used if study partner refuses full interview)"
+    ]
+   },
+   "rounding_step": 0.5
+  },
+  "mpacc": {
+   "label": "mPACC (Trails B version)",
+   "table": "PACC",
+   "column": "mPACCtrailsB",
+   "date": "PACC_VISDATE",
+   "valid": {
+    "finite": true,
+    "full_battery_components": [
+     "ADASQ4SCORE",
+     "LDELTOTL",
+     "MMSE",
+     "LOG_TRABSCOR"
+    ]
+   },
+   "worse": "lower"
+  },
+  "adas13": {
+   "label": "ADAS-Cog 13",
+   "table": "ADAS",
+   "column": "TOTAL13",
+   "date": "VISDATE",
+   "valid": {
+    "min": 0,
+    "max": 85
+   },
+   "worse": "higher"
+  },
+  "phc_mem": {
+   "label": "PHC memory composite",
+   "table": "ADSP_PHC_COGN",
+   "column": "PHC_MEM",
+   "date": "EXAMDATE",
+   "valid": {
+    "finite": true,
+    "precision_flag": "PHC_MEM_PreciseFilter",
+    "exclude_viscode2": [
+     "sc"
+    ],
+    "date_cutoff": "2025-06-03"
+   },
+   "worse": "lower"
+  },
+  "phc_exf": {
+   "label": "PHC executive composite",
+   "table": "ADSP_PHC_COGN",
+   "column": "PHC_EXF",
+   "date": "EXAMDATE",
+   "valid": {
+    "finite": true,
+    "precision_flag": "PHC_EXF_PreciseFilter",
+    "exclude_viscode2": [
+     "sc"
+    ],
+    "date_cutoff": "2025-06-03"
+   },
+   "worse": "lower"
+  },
+  "dropped": "ADNI_MEM / ADNI_EF (UWNPSYCHSUM): stop in 2023, other metric"
+ },
+ "primary": {
+  "MCI": "cdrsb",
+  "CN": "mpacc"
+ },
+ "secondary": {
+  "MCI": [
+   "adas13",
+   "phc_mem",
+   "phc_exf"
+  ],
+  "CN": [
+   "adas13",
+   "phc_mem",
+   "phc_exf"
+  ]
+ },
+ "base_covariates": {
+  "age": {
+   "source": "analysis_frame.age (age at the scan)",
+   "spline": "restricted cubic spline (Harrell), knots at these quantiles of the model sample",
+   "knot_quantiles": [
+    0.1,
+    0.5,
+    0.9
+   ],
+   "residualisation": "none (the age spline on level and time); the effect per SD of the age-residualised score is reported beside: estimate x SD(score residualised on the age spline)/SD(score) in the model sample"
+  },
+  "female": {
+   "source": "analysis_frame.female"
+  },
+  "education": {
+   "source": "analysis_frame.education (years)",
+   "centre": true
+  },
+  "apoe4": {
+   "source": "APOERES.GENOTYPE by RID; carrier = at least one e4",
+   "missing": "indicator: apoe4 = 0 and apoe_missing = 1 (stage totals MCI 23, CN 32; none in the primary entry samples, so it matters for secondaries/IPW only; constant columns are dropped)"
+  },
+  "rollover": {
+   "source": "ADSL.ORIGPROT (SUBJID = RID): ADNI1 / ADNIGO / ADNI2 = 1 (rollover), ADNI3 = 0 (new enrollee)"
+  },
+  "n_prior": {
+   "source": "number of distinct dates with a valid assessment of the same outcome before the baseline date",
+   "centre": true
+  },
+  "practice": {
+   "definition": "1 at the first later assessment, 0 at the baseline row and later ones",
+   "terms": "level only"
+  },
+  "remote": {
+   "definition": "CDR-SB only: 1 if the assessment was by telephone/video or informant-only (outcomes.cdrsb.remote_flag)",
+   "terms": "level only"
+  },
+  "level_and_time": [
+   "age_s1",
+   "age_s2",
+   "female",
+   "education",
+   "apoe4",
+   "apoe_missing",
+   "rollover",
+   "n_prior"
+  ],
+  "level_only": [
+   "practice",
+   "remote"
+  ],
+  "note": "spec 1.2.0: the baseline value is an observation, not a covariate (with 1.2-1.75 later visits per person, a baseline covariate plus a score level term made score and score x time nearly collinear: review 2026-11-09)",
+  "baseline_value": {
+   "role": "the FIRST OBSERVATION of the trajectory at time = baseline date - scan date (years); NOT a covariate",
+   "practice": 0,
+   "remote": "the baseline assessment's own flag (CDR-SB)"
+  }
+ },
+ "connectome_score": {
+  "name": "AD-vs-CN signature",
+  "features": "the 108 features of feature_families.csv, read from analysis_frame.csv",
+  "site_adjustment": {
+   "model": "per feature, OLS on all participants of the frame (CN, MCI, AD) with the feature observed: feature ~ C(site) + C(group) + age + female + education",
+   "coding": "site as sum-to-zero deviations; adjusted = feature - site deviation of the participant's site",
+   "missing_after_adjustment": "median of the adjusted feature over all participants with it observed"
+  },
+  "classifier": {
+   "type": "L2-penalised logistic regression (sklearn LogisticRegression, lbfgs, max_iter 5000)",
+   "outcome": "AD = 1, CN = 0 (diagnosis at the scan)",
+   "standardise": "features z-scored with the training participants' mean and SD",
+   "penalty_tuning": "inverse penalty C chosen by inner stratified 10-fold CV over C_grid, scoring = log loss",
+   "C_grid": {
+    "logspace_start": -4,
+    "logspace_stop": 1,
+    "num": 26
+   },
+   "class_weight": null
+  },
+  "score": "the linear predictor (log-odds of AD); standardised to mean 0, SD 1 within each model sample",
+  "application": {
+   "MCI": "classifier trained on all CN and AD, applied as is",
+   "CN": "out-of-fold: 10 repeats of stratified 10-fold CV over CN + AD; each CN's score = mean of its 10 out-of-fold linear predictors"
+  },
+  "auc_report": "cross-validated AUC for AD vs CN: per repeat AUC of the out-of-fold linear predictors, mean and range over the 10 repeats; also a stricter AUC with the site adjustment re-estimated without the held-out fold's CN/AD (reported beside, not used)"
+ },
+ "alternative_score": {
+  "name": "limbic diffusivity composite",
+  "definition": "WB_Limbic_DIFF (F1 whole-brain limbic network diffusivity composite: mean robust z of MD, RD, AxD), site-adjusted as connectome_score.site_adjustment",
+  "role": "reported beside, not deciding",
+  "note": "not an independent check: r = 0.78 (MCI) and 0.75 (CN) with the connectome score in the primary entry samples; estimate and CI only, no label"
+ },
+ "mixed_model": {
+  "data": "trajectory rows: the baseline assessment (first observation) + the later assessments within the horizon",
+  "formula": "y ~ (age_s1 + age_s2 + female + education + apoe4 + apoe_missing + rollover + n_prior + score) * time + practice [+ remote for CDR-SB] + (1 + time | participant)",
+  "estimation": "REML, lme4::lmer, unstructured 2x2 random-effect covariance",
+  "fallback": [
+   "lmer default optimiser",
+   "bobyqa with maxfun 1e5",
+   "uncorrelated random intercept and slope",
+   "random intercept only"
+  ],
+  "fallback_rule": "use the first structure that converges without a singular fit; the structure used is reported",
+  "deciding_term": "score:time",
+  "deciding_inference": "Kenward-Roger (lmerTest summary with ddf = 'Kenward-Roger'), two-sided alpha 0.05; SAFETY RULE: if the fallback reached intercept-only, the deciding p is max(KR p, CR2 p); the structure used is reported",
+  "reported_beside": "CR2 cluster-robust SE (clubSandwich::coef_test, cluster = participant, Satterthwaite df)",
+  "software": "R 4.5.3, lme4 2.0.6, lmerTest 3.2.1, pbkrtest 0.5.5, clubSandwich 0.7.0 (/home/ec2-user/miniconda3/envs/rlmm)",
+  "deciding_method": "KR",
+  "deciding_method_choice": "Chosen before any outcome was read, from the outcome-free null check run with spec 1.0.0 (sha256 d90bd30288c5abbef193dc1a44f49e068ac3e18db927571f1bb55e924f524941; outputs kept in <root>/validity_spec_1.0.0/): rejection rate of score:time under the null, MCI CR2 0.074 [0.053, 0.101] vs KR 0.052 [0.034, 0.075]; CN CR2 0.054 [0.036, 0.078] vs KR 0.046 [0.029, 0.068]; stress nulls both <= 0.030. The plan allowed either (Kenward-Roger or CR2); CR2 with Satterthwaite df (median df 19 in MCI) was liberal.",
+  "safety_rule": "intercept-only -> deciding p = max(p_KR, p_CR2) (spec 1.2.0; under spec 1.1.0 the MCI null rejected 5/42 = 11.9% when intercept-only was selected)"
+ },
+ "decision_rule": {
+  "alpha": 0.05,
+  "per_stage": "the stage's primary outcome, deciding_term, mixed_model.deciding_method",
+  "overall_claim": "if one overall claim is made: Holm over the two stages' primary p-values",
+  "secondaries": "tested only if the stage's primary p < alpha; Benjamini-Hochberg q = 0.05 over the stage's three secondaries"
+ },
+ "usefulness": {
+  "role": "not the decision",
+  "slopes": "per participant least-squares slope of the outcome on time over the baseline (first observation) and the later assessments",
+  "sigma2": "pooled within-person residual variance: sum of residual sums of squares / sum of (n_i - 2) over participants with >= 3 points, estimated inside each training fold",
+  "tau2": "DerSimonian-Laird residual between-person slope variance after the base model, estimated inside each training fold (floor 0)",
+  "weights": "1 / (tau2 + sigma2 / S_tt), S_tt = sum of squared time deviations of the participant's points",
+  "base_model": [
+   "age_s1",
+   "age_s2",
+   "female",
+   "education",
+   "apoe4",
+   "apoe_missing",
+   "rollover",
+   "n_prior"
+  ],
+  "full_model": "base_model + score",
+  "cv": {
+   "repeats": 10,
+   "folds": 10,
+   "stratify": "tertiles of S_tt (follow-up precision)"
+  },
+  "metric": "out-of-fold weighted R2 = 1 - sum w (b - pred)^2 / sum w (b - training-fold weighted mean)^2; gain = R2(full) - R2(base), averaged over repeats",
+  "calibration_slope": "weighted least squares of the slopes on the repeat-averaged out-of-fold full-model prediction",
+  "bootstrap": {
+   "B": 500,
+   "resample": "participants with replacement, stratified by S_tt tertile",
+   "pipeline": "sigma2, tau2, weights, fold assignment (duplicates kept in one fold) and the 10 x 10 CV redone in every resample",
+   "ci": "percentile 2.5 / 97.5"
+  },
+  "secondary_ridge": {
+   "features": "108 site-adjusted features, z-scored within the training fold",
+   "base": "unpenalised base_model",
+   "lambda": "inner 5-fold CV (weighted squared error; folds keep a participant's bootstrap duplicates together) over logspace(-2, 4, 25) x the mean training weight; exact path with the base partialled out (Frisch-Waugh + SVD)",
+   "bootstrap_B": 200
+  }
+ },
+ "labels": {
+  "holds": "deciding p < 0.05 and usefulness gain CI lower bound > 0",
+  "holds, narrowed": "deciding p < 0.05 and CI lower bound <= 0",
+  "does not hold": "deciding p >= 0.05 and CI upper bound < 0.02",
+  "not shown": "deciding p >= 0.05 and CI upper bound >= 0.02",
+  "precedence": "the deciding p first, then the CI",
+  "applies_to": "the primary and secondary outcomes only; sensitivities, IPW, the tipping point and the alternative score get no label"
+ },
+ "dropout": {
+  "complete_window": "observed through the horizon: a later assessment within the last 180 days before the horizon, or any valid assessment of the outcome after the horizon (follow-up continued; the visit schedule left a gap at the horizon)",
+  "classes_in_order": [
+   "complete",
+   "death",
+   "withdrawal",
+   "administrative",
+   "unexplained"
+  ],
+  "death": "ADSL DTHFL = Yes with death date <= scan + horizon, or STUDYSUM SDPRIMARY = Death",
+  "withdrawal": "STUDYSUM early discontinuation with a reason other than death or the administrative reasons, or REGISTRY PTSTATUS 'Discontinued from follow up, will not return', dated before scan + horizon",
+  "administrative_reasons": [
+   "Study terminated",
+   "Coordinating Center request",
+   "COVID-19 Pandemic disruption"
+  ],
+  "administrative": "scan + horizon after the data freeze (or after the PHC cutoff for PHC outcomes); or an administrative STUDYSUM reason; or STUDYSUM 'Completed ADNI3 study visits'; or no ADNI-4 record after the participant's last ADNI-3 record (administrative end of ADNI-3)",
+  "deaths_reported": true,
+  "data_freeze": "2026-10-05",
+  "assumption": "the mixed model assumes missing at random"
+ },
+ "sensitivities": {
+  "min2_later": "entry needs >= 2 later assessments",
+  "adni3_only_followup": "later assessments with COLPROT = ADNI3 only (entry re-applied)",
+  "remote_excluded": "CDR-SB: remote/informant-only assessments dropped (baseline and later; entry re-applied)",
+  "dx_change_excluded": "participants whose diagnosis at the scan differs from their first ADNI diagnosis (DXSUM, visits up to the scan window) excluded: CN reverters and MCI converters. Reconciliation: 27 CN reverters here vs the plan's 28 = ADSL.DX (ADNI enrolment diagnosis) MCI; one CN participant has ADSL.DX = MCI but a first DXSUM visit of CN (the DXSUM pre-scan rule is kept)",
+  "antiamyloid_censored": "later assessments on or after an anti-amyloid treatment start (ANTIAMYTX, TXREC yes; STARTDATE_DRVD, else the form date) dropped",
+  "amyloid_base": "centiloid (analysis_frame, as Phase 4) added on level and time; participants with centiloid only",
+  "atrophy_base": "hippocampal volume / eTIV (phase1 covariates) added on level and time",
+  "age_knots": [
+   [
+    0.05,
+    0.35,
+    0.65,
+    0.95
+   ],
+   [
+    0.05,
+    0.275,
+    0.5,
+    0.725,
+    0.95
+   ]
+  ],
+  "ipw": {
+   "entry_model": "logistic: entered ~ scan date (years) + site group (scanner vendor) + rollover + baseline FAQ (FAQTOTAL nearest within 180 d; median-imputed with a missing indicator)",
+   "population": "stage participants with a baseline value",
+   "weights": "stabilised, truncated at the 1st and 99th percentiles",
+   "fit": "IPW-weighted marginal linear model on the later assessments with the mixed model's fixed effects, CR2 SE clustered on participant (lme4 weights are precision weights, so an IPW-weighted lmer is not used); also the two-stage check with weights x IPW (CR2 only: Kenward-Roger does not exist for the marginal lm)",
+   "report": "estimate and 95% CI only (CR2; the marginal lm has no KR)"
+  },
+  "tipping_point": {
+   "who": "dropout class death or withdrawal",
+   "imputed_times": "yearly after the last later assessment up to the horizon",
+   "imputation": "primary mixed model (MAR): fixed part + random effects drawn from their conditional distribution + residual",
+   "delta": "added in the worse direction per year since the last assessment, in units of the fitted random-slope SD",
+   "delta_grid": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "M": 20,
+   "pooling": "Rubin's rules on the KR estimate and SE (Barnard-Rubin df); estimate and CI per delta",
+   "tipping_point": "smallest delta at which the stage's label changes"
+  },
+  "rule": "estimation-only: estimate, 95% CI (KR) and direction relative to the primary; no label",
+  "no_horizon": "every later assessment, no horizon (the plan's counting; slope weighted by follow-up length; entry re-applied)",
+  "horizon_6y": {
+   "horizon_years": 6.0,
+   "definition": "later assessments up to 6 years after the scan (entry re-applied)"
+  }
+ },
+ "validity_checks": {
+  "outcomes": "simulated trajectories only, INCLUDING the baseline value (first observation); real predictors (base covariates, connectome score) and real assessment times of the primary model samples; no later value is read",
+  "parameters": "assumed (not estimated from follow-up), in units of the stage's baseline SD of the primary outcome",
+  "generators": {
+   "MCI_cdrsb": {
+    "mean_slope": 0.45,
+    "tau": 0.55,
+    "level_sd": 0.89,
+    "sigma": 0.45,
+    "rho_level_slope": 0.3,
+    "level_effects": {
+     "age_z": 0.15,
+     "apoe4": 0.2
+    },
+    "slope_effects": {
+     "apoe4": 0.25,
+     "age_z": 0.05,
+     "education_z": -0.05
+    },
+    "practice": 0.0,
+    "remote": 0.1,
+    "round_to": 0.5,
+    "clip": [
+     0,
+     18
+    ]
+   },
+   "CN_mpacc": {
+    "mean_slope": -0.04,
+    "tau": 0.1,
+    "level_sd": 0.92,
+    "sigma": 0.4,
+    "rho_level_slope": 0.0,
+    "level_effects": {
+     "age_z": -0.25,
+     "education_z": 0.2,
+     "apoe4": -0.05
+    },
+    "slope_effects": {
+     "apoe4": -0.05,
+     "age_z": -0.03,
+     "education_z": 0.01
+    },
+    "practice": 0.15,
+    "remote": 0.0
+   }
+  },
+  "stress": "null only: residuals t(5) scaled to sigma with SD growing 15% per year after the scan, an accelerating mean (0.1 x mean slope per year^2), and a slope depending on the squared level deviation (0.1 x tau per unit)",
+  "null": {
+   "replicates": 500,
+   "score": "connectome score residualised on the base model and permuted (fitted + permuted residuals) in every replicate",
+   "pipeline": "mixed model (CR2 and KR) + two-stage check with the full 10 x 10 CV and B = 500 bootstrap",
+   "pass": "false 'holds' rate (deciding p incl. the safety rule) <= 0.025"
+  },
+  "stress_null": {
+   "replicates": 200
+  },
+  "planted": {
+   "replicates": 200,
+   "effect": "partial R2 of the true slope on the real connectome score (beyond base), in the worse direction",
+   "grid": {
+    "MCI": [
+     0.03,
+     0.06,
+     0.09,
+     0.15,
+     0.25,
+     0.4
+    ],
+    "CN": [
+     0.02,
+     0.05,
+     0.09,
+     0.15,
+     0.25,
+     0.4
+    ]
+   },
+   "report": "power of 'holds' and of p < 0.05; coverage of the 95% CI of score:time (CR2, KR); mean estimate vs planted; mean in-sample partial R2 of the OBSERVED slopes (the reliability-attenuated scale of the plan's power statement) and mean CV gain",
+   "coverage": "KR CI against the latent planted effect and against the floored-scale effect (pooled least squares of the simulated rounded/clipped values on the deciding model's fixed design over the 200 replicates of a size); the floored-scale coverage is the one judged for MCI CDR-SB"
+  },
+  "generator_note": "level = baseline mean + SD x (level effects + level deviation); slope = mean + slope effects + planted x score + slope deviation (corr rho with the level deviation); y = level + SD x (slope x time + practice + remote + residual), all rows incl. the baseline row; CDR-SB rounded to 0.5 and clipped to [0, 18]",
+  "tau_scaled": {
+   "tau_scales": [
+    0.5,
+    1.5
+   ],
+   "null_replicates": 200,
+   "planted_replicates": 200,
+   "sizes": [
+    0.09,
+    0.15,
+    0.25
+   ],
+   "B": 0,
+   "report": "p < 0.05 rates only (no bootstrap)"
+  }
+ },
+ "seeds": {
+  "master": 20261109,
+  "score_cv": 1,
+  "usefulness_cv": 2,
+  "usefulness_bootstrap": 3,
+  "null": 4,
+  "planted": 5,
+  "stress": 6,
+  "tipping_point": 7,
+  "ridge": 8
+ },
+ "compute": {
+  "cores": 14,
+  "nice": 15,
+  "threads_per_process": 1,
+  "note": "<= 16 cores in total (14 for validity + the rehearsal); the machine is shared"
+ },
+ "changes_1.2.0": {
+  "review": "tools/prognosis/reviews/2026-11-09_review_prefreeze_spec1.1.0.md",
+  "approved": "user, 2026-11-09 16:45 IST ('OK'), recorded in tools/bayes/APPROVAL_RECORD.md",
+  "summary": "baseline value = first observation of the trajectory (not a covariate); score and base terms on level and time; KR decides; intercept-only fallback -> deciding p = max(KR, CR2); no age residualisation (effect per SD of the age-residualised score reported beside); sensitivities estimation-only (+ no-horizon and 6-year); IPW estimate and CI only; rebuilt analysis frame; validity re-run with the new model (+ slope SD x0.5 / x1.5)"
+ }
+}

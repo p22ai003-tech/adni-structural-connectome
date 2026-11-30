@@ -1,0 +1,135 @@
+{
+ "id": "A4",
+ "title": "TOST equivalence of the short-minus-long difference; equivalence bounds of the slopes",
+ "spec_md": "SPEC_A4.md",
+ "labels": "ADNI diagnosis at the scan: /data/derivatives/recipe_v4/cohort/dx_at_scan/dx_at_scan.csv",
+ "primary_sample": "ADNI-3 after Phase 1 quality control, CN/MCI/AD at the scan; expected CN 316, MCI 176, AD 97",
+ "pooled_sample": "all ADNI phases in the analysis cohort, CN/MCI/AD at the scan; expected CN 324, MCI 186, AD 146",
+ "adjustment": "age, sex, education (Phase 1's C2: value ~ group + covariates, covariate part subtracted)",
+ "design": "across-site (as the paper); A4 adds a within-site column",
+ "post_hoc": true,
+ "engine_seeds": {
+  "phase1": 20261024,
+  "phase2": 20261025,
+  "phase3": 20261025
+ },
+ "bootstrap_B": 2000,
+ "phase3_splits_R": 500,
+ "cpu_env": {
+  "NPY_DISABLE_CPU_FEATURES": "AVX512F AVX512CD AVX512_KNL AVX512_KNM AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL",
+  "OPENBLAS_CORETYPE": "ZEN",
+  "BLAS_threads": 1
+ },
+ "labels_at_scan_run": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan",
+ "source": {
+  "inputs_copied": {
+   "phase1": [
+    "covariates.csv",
+    "qc.csv",
+    "features_published.csv",
+    "features_qc.csv",
+    "features_consistent_edges_qc.csv"
+   ],
+   "phase2": [
+    "edges_uniform_v3.npz"
+   ]
+  },
+  "tree": "/data/derivatives/recipe_v4/chains/act10m_r2/phase1to5_dxscan/scan/scratch_tree",
+  "chain_root": "/data/derivatives/recipe_v4/chains/act10m_r2",
+  "phase2_conditions": [
+   "P0",
+   "P2",
+   "P2site"
+  ],
+  "phase1_conditions": [
+   "C0",
+   "C1",
+   "C2",
+   "C3",
+   "C4",
+   "C5",
+   "C6",
+   "C7",
+   "C8",
+   "C2site"
+  ],
+  "reproduction_check": {
+   "folder": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A4/recompute_check95",
+   "result": "24 of 24 result files byte-identical (18 Nov, before the freeze)",
+   "repeated_in_frozen_run": true
+  }
+ },
+ "canonical_rows": {
+  "all_edges": {
+   "C0": "Phase 2 P0 quartiles",
+   "C2": "Phase 2 P2 quartiles (Table 3)",
+   "C1,C3-C8": "Phase 1 draw"
+  },
+  "exception_edges": "Phase 1 draw, C0-C8",
+  "secondary": [
+   "Phase 1 draw of C0 and C2 all edges",
+   "P2 terciles, quintiles, fixed 70/140 mm",
+   "slopes of P0 and P2site"
+  ],
+  "within_site": [
+   "P2site",
+   "C2site"
+  ]
+ },
+ "within_site": "site = first three digits of the ADNI identifier, fixed effects added to the C2 covariate adjustment, reference = largest site",
+ "interval90": "5th and 95th percentiles of the 2,000 draws (numpy linear; nan-aware for I_delta)",
+ "tost": {
+  "margin": 0.05,
+  "rule": "90% interval strictly inside (-0.05, +0.05)",
+  "alpha": 0.05,
+  "margin_justification": "about a third of 0.147, the conventional upper limit of a negligible |delta| (Romano et al. 2006); post hoc"
+ },
+ "bound": "max(|lower 90% limit|, |upper 90% limit|)",
+ "signed_check": "cell e = +delta (FA), -delta (MD, RD, AxD); mean over cells short minus long; same draws",
+ "slopes": {
+  "statistics": [
+   "I_delta (rank-based, per doubling)",
+   "I (mean-based)"
+  ],
+  "regions": [
+   "Whole brain",
+   "Limbic"
+  ],
+  "margin": null
+ },
+ "reading_rules": {
+  "R1": "row equivalent within +-0.05 if its 90% interval lies inside (-0.05, +0.05); otherwise 'equivalence at +-0.05 is not shown'; bound for every row",
+  "R2": "'equivalent in all three contrasts' only if all three pass (intersection-union, no multiplicity correction); joint bound = largest of three",
+  "R3": "primary statement from the canonical rows; disagreements of Phase 1's own C0/C2 all-edge draws on R1 are reported",
+  "R4": "slopes: bound only, no pass/fail",
+  "R5": "signed check: rows where signed and absolute versions differ on R1 listed; main wording unchanged",
+  "R6": "within-site column reported beside the across-site rows; primary wording from the across-site rows",
+  "R7": "limits stated: |delta| bias near zero; cell-level masking not addressed"
+ },
+ "outputs": {
+  "recompute": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A4/recompute_run",
+  "tables": "/data/derivatives/recipe_v4/chains/act10m_r2/iteration6/A4/tables_run"
+ },
+ "code_sha256": {
+  "iteration6/A3/it6_common.py": "a3a66b86dffff033fdcd3e5669ee9b0a30936f0fc90cd25c1469ae3bec7b4f08",
+  "iteration6/A3/p15/it6_run.py": "0c9747e9a2ac3c00f2e69efcbc6b5c556ffc542898fad607297c7e5816f23a5b",
+  "iteration6/A3/p15/p15_guard.py": "979a4d5931e99ddd5b0b53c6c65599a4a2365226989c673673d99e61ca43f08e",
+  "iteration6/A3/p15/p1_engine.py": "e4f907c0b0344a98085d8728a225cfe114a5f1482a8892c4eaa0fa0887e08afc",
+  "iteration6/A3/p15/p2_engine.py": "b0432a00590e181205230c0c6abba43c0ead2c054a21341835d6b6d637210977",
+  "iteration6/A4/tost_lib.py": "0b0b1d6cbc627f6a9e8fa9128fb45eb0e110c304e647571847d264016116785e",
+  "iteration6/A4/a4_tost.py": "236c5cb2a56308ecf083f01d7ad71acb55cfdb618e259ee4964c553346a24ba5",
+  "iteration6/A4/a4_real.sh": "4a4d7131eb618131f7aff60db750c46b7e4b76d858c75d928ba0220bef78ccdb"
+ },
+ "recorded_not_gated_sha256": {
+  "iit_chain.py": "66cac26af0f360a184b7fb971ea0adde7e295d305f2820a1b5e49592d318ccba",
+  "chain_lib.sh": "53e49ea3c28cb4f7e83b975b97b542099b8c0cd824d2fd172c2e17456353e3ad",
+  "rebuild/build_tree.sh": "c8dc16c736825e9234c4c6b3a1845234a00d9153034f05a768d932ebfd2fa91f",
+  "/home/ec2-user/exp/sc_cohort_settings.py": "d56776674ca953f1be8af862329717274be5336566eb41c0cd5f72ddd5f4cae0",
+  "iteration6/A3/a3_results.py": "ca4d0b3a9ae6fedd5d55fe42267caf299c76dd1347622cc4cbf62ab239eaf7cd",
+  "iteration6/A4/a4_results.py": "db7194cda9dc19fcd3005370a4d7a06e1eabc674ad0054150a5abe3e32d35deb",
+  "iteration6/A3/p15/it6_hooktest.py": "baf165bee4d3c0dd27256af2b6c2ace1fc8a71d5fe10ef67f7b518eb3c815d5b",
+  "iteration6/A3/p15/it6_a4_rehearsal.py": "91ba79cfa159a7981956c4a15f0f7b48b7afa763cb39c348d0fbdab572501cd1",
+  "iteration6/A3/it6_spec.py": "486effe1f2b804a51220cf4b6044f8ec1f0dff6d54b84782860704132b509b74"
+ },
+ "written_utc": "2026-11-18T06:37:03Z"
+}
